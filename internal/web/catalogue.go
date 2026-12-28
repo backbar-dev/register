@@ -15,6 +15,7 @@ import (
 
 type catalogueView struct {
 	FromKit                           bool
+	Sizes                             []sizeChoice
 	Assets                            []store.Asset
 	Categories, Locations             []store.Lookup
 	Query, Category, Location, Status string
@@ -64,14 +65,45 @@ func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
 	}
-	v := catalogueResults(r, c)
+	v := s.site.catalogueResults(r, c)
 	v.FromKit = s.fromKit(r)
 	s.render(w, r, http.StatusOK, "catalogue.html", "Equipment catalogue", v)
 }
 
+var aidSizes = []struct{ name, short string }{
+	{"Small", "S"}, {"Medium", "M"}, {"Large", "L"}, {"Extra large", "XL"},
+}
+
+type sizeChoice struct {
+	Label, Short, URL string
+	Selected          bool
+}
+
+// Use normal search URLs so that filters, detail links and the checklist
+// keep the same route back. Changing size always starts on page one.
+func aidChoices(r *http.Request, query string) ([]sizeChoice, string) {
+	var selected string
+	for _, size := range aidSizes {
+		if strings.EqualFold(query, size.name+" buoyancy aid") {
+			selected = size.name
+		}
+	}
+	if selected == "" && !strings.EqualFold(query, "buoyancy") && !strings.EqualFold(query, "buoyancy aid") {
+		return nil, ""
+	}
+	q := resultFilters(r)
+	q.Set("q", "buoyancy")
+	choices := []sizeChoice{{"All sizes", "All sizes", "/assets?" + q.Encode(), selected == ""}}
+	for _, size := range aidSizes {
+		q.Set("q", size.name+" buoyancy aid")
+		choices = append(choices, sizeChoice{size.name, size.short, "/assets?" + q.Encode(), selected == size.name})
+	}
+	return choices, selected
+}
+
 // Preserve the ordinary search first. If it misses, look for complete
 // references in the supplied text using the same filtered catalogue.
-func catalogueResults(r *http.Request, c store.Catalogue) catalogueView {
+func (site Site) catalogueResults(r *http.Request, c store.Catalogue) catalogueView {
 	v := catalogueView{Categories: c.Categories, Locations: c.Locations, Query: boundedQuery(r, "q"),
 		Category: boundedQuery(r, "category"), Location: boundedQuery(r, "location"), Status: boundedQuery(r, "status")}
 	page := pageNumber(r)
@@ -92,10 +124,18 @@ func catalogueResults(r *http.Request, c store.Catalogue) catalogueView {
 			v.Total++
 		}
 	}
+	var size string
+	if site.ClubVisit {
+		v.Sizes, size = aidChoices(r, v.Query)
+	}
 	collect(func(a store.Asset) bool {
+		// A size choice is exact. "Large" must not also select "Extra large".
+		if size != "" {
+			return aidSize(a) == size
+		}
 		return needle == "" || strings.Contains(strings.ToLower(a.Code+" "+a.Name+" "+a.Category+" "+a.Location), needle)
 	})
-	if v.Total == 0 && needle != "" {
+	if size == "" && v.Total == 0 && needle != "" {
 		text := referenceWords(needle)
 		collect(func(a store.Asset) bool { return a.Code != "" && strings.Contains(text, referenceWords(a.Code)) })
 		// A filtered or unknown club code must not lead to a different named item.
@@ -201,7 +241,7 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 			from = a.ID
 		}
 		if from != "" {
-			for _, row := range catalogueResults(r, store.Catalogue{Assets: items}).Assets {
+			for _, row := range s.site.catalogueResults(r, store.Catalogue{Assets: items}).Assets {
 				if row.ID == from {
 					v.ReturnID = row.ID
 					break
@@ -212,26 +252,36 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// The club numbers sets of like equipment. Category alone would mix
-// radios with buoyancy aids and single-handed with two-person dinghies.
-func equipmentSeries(a store.Asset) string {
-	name := strings.TrimRight(a.Name, "0123456789")
-	if len(name) == len(a.Name) || !strings.HasSuffix(name, " ") {
+func numberedSeries(name string) string {
+	base := strings.TrimRight(name, "0123456789")
+	if len(base) == len(name) || !strings.HasSuffix(base, " ") {
 		return ""
 	}
-	series := strings.TrimSpace(name)
-	if strings.EqualFold(series, "Buoyancy aid") {
-		// Only the club seed has a known size convention.
-		if !a.Baseline {
-			return ""
-		}
+	return strings.TrimSpace(base)
+}
+
+// Only the original catalogue uses a fixed size at the start of the note.
+func aidSize(a store.Asset) string {
+	if a.Baseline && strings.EqualFold(numberedSeries(a.Name), "Buoyancy aid") {
 		size, _, _ := strings.Cut(a.Notes, ".")
-		switch size {
-		case "Small", "Medium", "Large", "Extra large":
-			return series + " · " + size
-		default:
-			return ""
+		for _, known := range aidSizes {
+			if known.name == size {
+				return size
+			}
 		}
+	}
+	return ""
+}
+
+// Category alone would mix radios with buoyancy aids and single-handed
+// with two-person dinghies. Never suggest an aid of unknown size.
+func equipmentSeries(a store.Asset) string {
+	series := numberedSeries(a.Name)
+	if strings.EqualFold(series, "Buoyancy aid") {
+		if size := aidSize(a); size != "" {
+			return series + " · " + size
+		}
+		return ""
 	}
 	return series
 }
