@@ -26,7 +26,7 @@
     {{with .Data.DamageForm .Site}}
     <div x-data="damageReport">
       <div class="actions">
-        <a class="button{{if ne $a.Status "Needs attention"}} button--primary{{end}}" href="{{$.Data.ReportURL .Action}}" aria-haspopup="dialog" x-on:click="openReport" x-text="actionLabel">Report damage</a>
+        <a class="button{{if ne $a.Status "Needs attention"}} button--primary{{end}}" href="{{.Action}}{{$.Data.ReportSearch}}" aria-haspopup="dialog" x-on:click="openReport" x-text="actionLabel">Report damage</a>
       </div>
       <dialog class="dialog damage-report" x-ref="report" x-on:close="rememberDraft" aria-labelledby="damage-title">
         <header>

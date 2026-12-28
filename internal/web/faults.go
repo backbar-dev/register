@@ -27,9 +27,11 @@ type faultRow struct {
 }
 type faultDetail struct {
 	faultRow
-	FromKit  bool
-	FollowUp formView
+	KitSearch string
+	FollowUp  formView
 }
+
+func (d faultDetail) FromKit() bool { return d.KitSearch != "" }
 
 type faultList struct {
 	Selected store.Asset
@@ -96,9 +98,9 @@ func (s *Server) fault(w http.ResponseWriter, r *http.Request) {
 	followUp := s.inspectionFields(a, newInspection())
 	followUp.Back = faultPath(fault.ID)
 	s.render(w, r, http.StatusOK, "fault.html", "Damage report", faultDetail{
-		faultRow: faultRow{Fault: fault, Asset: a},
-		FromKit:  s.fromKit(r),
-		FollowUp: followUp,
+		faultRow:  faultRow{Fault: fault, Asset: a},
+		KitSearch: s.kitSearch(r),
+		FollowUp:  followUp,
 	})
 }
 
@@ -118,20 +120,23 @@ func (s *Server) faultPhoto(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(photo)
 }
 
-func (site Site) faultForm(a store.Asset, fromKit bool, search string) formView {
+// Keep only catalogue filters and the original row on the trip through a
+// report. Never forward the raw query, a destination URL or the report body.
+func (s *Server) kitSearch(r *http.Request) string {
+	if !s.fromKit(r) {
+		return ""
+	}
+	q := resultFilters(r)
+	q.Set("via", "kit")
+	return withOrigin(pageQuery(q, pageNumber(r)), boundedQuery(r, "from"))
+}
+
+func (site Site) faultForm(a store.Asset, kitSearch string) formView {
 	v := formForAsset(a, "Report damage", "/report-damage/"+a.ID, "Send the damage report", assetPath(a.ID),
 		formField("details", "What is damaged", "textarea", 1500, true))
 	v.DamageReport = true
-	v.FromKit = fromKit
-	v.Back += search
-	if fromKit {
-		// Preserve the checklist on Cancel, even after a failed submission.
-		if search == "" {
-			v.Back += "?via=kit"
-		} else {
-			v.Back += "&via=kit"
-		}
-	}
+	v.KitSearch = kitSearch
+	v.Back += kitSearch
 	v.PhotoLimit = site.photoLimit()
 	v.Help = "Administrators and anyone using this account can see your report. Leave out personal details."
 	if v.PhotoLimit > 0 {
@@ -142,8 +147,11 @@ func (site Site) faultForm(a store.Asset, fromKit bool, search string) formView 
 
 func (s *Server) reportDamageForm(w http.ResponseWriter, r *http.Request) {
 	if a, ok := s.loadAsset(w, r); ok {
-		search := withOrigin(resultQuery(r, pageNumber(r)), boundedQuery(r, "from"))
-		s.showForm(w, r, s.site.faultForm(a, s.fromKit(r), search), nil)
+		v := s.site.faultForm(a, s.kitSearch(r))
+		if v.KitSearch == "" {
+			v.Back += withOrigin(resultQuery(r, pageNumber(r)), boundedQuery(r, "from"))
+		}
+		s.showForm(w, r, v, nil)
 	}
 }
 
@@ -187,7 +195,7 @@ func (s *Server) reportDamage(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := s.store.ReportFault(r.Context(), g, scope, a, details, photo, posted(r, "repeat_of"))
 	if errors.Is(err, store.ErrFaultMatch) {
-		v := s.site.faultForm(a, s.fromKit(r), "")
+		v := s.site.faultForm(a, s.kitSearch(r))
 		v.DamageMatch = id
 		if r.Header.Get("HX-Request") == "true" {
 			s.renderPartial(w, r, http.StatusUnprocessableEntity, "damage-match", v)
@@ -204,14 +212,11 @@ func (s *Server) reportDamage(w http.ResponseWriter, r *http.Request) {
 		s.damageError(w, r, a, err)
 		return
 	}
-	damageReceipt(w, r, id, s.fromKit(r))
+	damageReceipt(w, r, id, s.kitSearch(r))
 }
 
-func damageReceipt(w http.ResponseWriter, r *http.Request, id string, fromKit bool) {
-	target := faultPath(id)
-	if fromKit {
-		target += "?via=kit"
-	}
+func damageReceipt(w http.ResponseWriter, r *http.Request, id, kitSearch string) {
+	target := faultPath(id) + kitSearch
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", target)
 		w.WriteHeader(http.StatusNoContent)
@@ -228,7 +233,7 @@ func (s *Server) damageError(w http.ResponseWriter, r *http.Request, a store.Ass
 		s.renderPartial(w, r, http.StatusUnprocessableEntity, "damage-error", sentence.Error())
 		return
 	}
-	s.showForm(w, r, s.site.faultForm(a, s.fromKit(r), ""), err)
+	s.showForm(w, r, s.site.faultForm(a, s.kitSearch(r)), err)
 }
 
 const imageLimit = 48 << 10

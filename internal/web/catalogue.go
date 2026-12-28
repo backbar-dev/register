@@ -131,7 +131,10 @@ func (site Site) catalogueResults(r *http.Request, c store.Catalogue) catalogueV
 	collect(func(a store.Asset) bool {
 		// A size choice is exact. "Large" must not also select "Extra large".
 		if size != "" {
-			return aidSize(a) == size
+			// An added item can give its size in the name. Never infer
+			// it from an administrator's free-form notes.
+			return aidSize(a) == size || strings.EqualFold(a.Name, v.Query) ||
+				strings.EqualFold(numberedSeries(a.Name), v.Query)
 		}
 		return needle == "" || strings.Contains(strings.ToLower(a.Code+" "+a.Name+" "+a.Category+" "+a.Location), needle)
 	})
@@ -167,7 +170,12 @@ func (v catalogueView) DetailURL(id string) string {
 
 // Keep all Catalogue links on a detail page in sync, including the mobile tab.
 func (v view) CatalogueURL() string {
-	if detail, ok := v.Data.(assetView); ok {
+	switch detail := v.Data.(type) {
+	case formView:
+		return "/assets" + detail.KitSearch
+	case faultDetail:
+		return "/assets" + detail.KitSearch
+	case assetView:
 		if detail.ReturnID != "" {
 			return "/assets" + detail.Search + "#item-" + detail.ReturnID
 		}
@@ -209,18 +217,21 @@ func (v assetView) BookingURL() string {
 	return "https://bookings.demo.backbar.run/bookings?dinghy=" + url.QueryEscape(a.ID)
 }
 
-// Carry the list position through the standalone form's Cancel link.
-// The dialog and both forms keep the original write target.
-func (v assetView) ReportURL(action string) string {
+// Keep the row the member came from, even when trying a replacement.
+func (v assetView) ReportSearch() string {
 	if v.Search != "" && v.ReturnID == v.Asset.ID {
-		return action + v.Search
+		return v.Search
 	}
-	return action + withOrigin(v.Search, v.ReturnID)
+	return withOrigin(v.Search, v.ReturnID)
 }
 
 // Use the same form and limits as the standalone page.
 func (v assetView) DamageForm(site Site) formView {
-	f := site.faultForm(v.Asset, v.FromKit, "")
+	var search string
+	if v.FromKit {
+		search = v.ReportSearch()
+	}
+	f := site.faultForm(v.Asset, search)
 	f.InDialog = true
 	return f
 }
