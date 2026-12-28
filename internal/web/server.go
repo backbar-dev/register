@@ -57,8 +57,9 @@ type Deps struct {
 
 // Server holds what the handlers share.
 type Server struct {
-	cfg   config.Config
-	store *store.Store
+	clubInbox clubMailCache
+	cfg       config.Config
+	store     *store.Store
 	// own checks which records a person may reach within a page, under
 	// circuit.records in backbar.yaml (see docs/RECIPES.md).
 	own     *ownership.Policy
@@ -180,9 +181,16 @@ func (s *Server) Routes() *router.Router {
 	rt.Handle("GET /brand/", access.Public("logo and icons"), s.brand.Handler())
 	rt.HandleFunc("GET /{$}", access.Public("the landing page"), s.home)
 	rt.HandleFunc("GET /privacy", access.Public("the privacy policy"), s.privacy)
+	landing := s.catalogue
+	// The demo operator exposes this read at three fixed same-origin paths.
+	// No ordinary installation or generated site has this public route.
+	if s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" {
+		landing = withClubInbox(landing)
+		rt.HandleFunc("GET /club-mail.json", access.Public("fictional South Bay demo activity"), s.clubMail)
+	}
 
 	user, admin := access.Role("user"), access.Role(AdminRole)
-	rt.HandleFunc("GET /assets", user, s.catalogue)
+	rt.HandleFunc("GET /assets", user, landing)
 	rt.HandleFunc("GET /assets/{id}", user, s.asset)
 	rt.HandleFunc("GET /assets/{id}/photo", user, s.assetPhoto)
 	rt.HandleFunc("GET /categories", user, s.categories)
