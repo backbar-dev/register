@@ -65,12 +65,13 @@ func parsePages(s *Server) (*pages, error) {
 
 // view is what every page receives.
 type view struct {
-	Site     Site
-	Identity gateway.Identity
-	SignedIn bool
-	Nonce    string
-	FrameTag any
-	BuiltURL string
+	Site       Site
+	Identity   gateway.Identity
+	SignedIn   bool
+	Nonce      string
+	FrameTag   any
+	SwitchLink any // Rendered by Circuit, like FrameTag.
+	BuiltURL   string
 	// Path is the request's path, so the menu can mark the current page.
 	Path  string
 	Title string
@@ -79,7 +80,12 @@ type view struct {
 
 func (s *Server) newView(r *http.Request, title string, data any) view {
 	id, ok := gateway.From(r.Context())
-	return view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data, FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL()}
+	v := view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data, FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL()}
+	// Offer the demo switch on the two landing pages, away from unsaved forms.
+	if ok && s.site.ClubVisit && (v.Path == "/assets" || v.Path == "/admin") {
+		v.SwitchLink = s.frame.SwitchLink(id)
+	}
+	return v
 }
 
 // render writes a whole page through layout.html.

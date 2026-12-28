@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/backbar-dev/circuit/backbar"
+	"github.com/backbar-dev/circuit/frame"
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/testkit"
 
@@ -152,6 +153,65 @@ func TestDeclaredRoutes(t *testing.T) {
 	}
 }
 
+func TestClubRoleSwitch(t *testing.T) {
+	const destination = "https://demo.example.com/demo/switch?rd=https%3A%2F%2Fregister.example.org%2Fassets"
+	t.Setenv(frame.EnvAncestor, "")
+	t.Setenv(frame.EnvBuiltURL, "")
+	t.Setenv(frame.EnvSwitchAdminRole, "")
+	t.Setenv(frame.EnvSwitchURL, destination)
+	cfg, err := frame.FromEnv(origin, "register")
+	if err != nil {
+		t.Fatal(err)
+	}
+	configured := func(d *Deps) { d.Frame = cfg }
+	club := Site{ClubVisit: true}
+	demo := fixture(t, club, configured)
+	disabled := fixture(t, club)
+	ordinary := fixture(t, Site{}, configured)
+	for _, tc := range []struct {
+		id                        testkit.Identity
+		path, role, target, label string
+	}{
+		{alex, "/assets", "Member", "admin", "Switch to administrator"},
+		{taylor, "/assets", "Administrator", "member", "Switch to member"},
+		{taylor, "/admin", "Administrator", "member", "Switch to member"},
+	} {
+		w := demo.get(tc.path, tc.id)
+		expect(t, w, http.StatusOK, "South Bay Register", ">Front desk</a>", ">Bookings</a>", ">Register</a>", ">Requests</a>", "Signed in as <strong>"+tc.role+"</strong>", tc.label,
+			`href="https://demo.example.com/demo/switch?as=`+tc.target+`&amp;rd=https%3A%2F%2Fregister.example.org%2Fassets"`)
+		if strings.Count(w.Body.String(), `class="demo-switch"`) != 1 {
+			t.Errorf("%s %s should have one switch", tc.role, tc.path)
+		}
+		for _, f := range []*webFixture{disabled, ordinary} {
+			w = f.get(tc.path, tc.id)
+			expect(t, w, http.StatusOK)
+			if strings.Contains(w.Body.String(), "register-account") || strings.Contains(w.Body.String(), "demo-switch") {
+				t.Errorf("%s %s shows a switch outside a configured club visit", tc.role, tc.path)
+			}
+		}
+	}
+	expect(t, demo.get("/assets", taylor), http.StatusOK, `href="/loans">Loans`, `href="/admin">Manage`)
+	w := demo.get("/admin/assets/register", taylor)
+	expect(t, w, http.StatusOK)
+	if strings.Contains(w.Body.String(), "demo-switch") {
+		t.Error("the equipment form should not switch accounts")
+	}
+}
+
+func TestDemoLoanOffersMemberWithoutReplacingCorrections(t *testing.T) {
+	demo := fixture(t, Site{ClubVisit: true})
+	path := "/admin/loans/" + seedAssetID + "/record"
+	expect(t, demo.get(path, taylor), http.StatusOK, `value="member@example.com"`)
+	w := demo.post(path, url.Values{"borrower": {"sailing@example.com"}}, taylor)
+	expect(t, w, http.StatusUnprocessableEntity, `value="sailing@example.com"`)
+	ordinary := fixture(t, Site{})
+	w = ordinary.get(path, taylor)
+	expect(t, w, http.StatusOK)
+	if strings.Contains(w.Body.String(), `value="member@example.com"`) {
+		t.Error("ordinary checkout must not supply a borrower")
+	}
+}
+
 func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 	site := nativeSite
 	site.ClubVisit = true
@@ -188,26 +248,25 @@ func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 	if !strings.Contains(results.Body.String(), kit) || !strings.Contains(results.Body.String(), `href="/assets/SBSC-RAD-001?q=radio&amp;via=kit"`) {
 		t.Error("radio search lost its checklist origin")
 	}
+	expect(t, get(h, radio, taylor.Email, "user,admin"), 200, kit)
 	if !strings.Contains(get(h, radio, alex.Email, "user").Body.String(), kit) {
 		t.Error("radio detail lost its checklist return")
 	}
 	for _, page := range []string{
 		get(h, "/assets?q=radio", alex.Email, "user").Body.String(),
-		get(h, radio, taylor.Email, "user,admin").Body.String(),
+		get(h, "/assets?q=radio", taylor.Email, "user,admin").Body.String(),
 		get(h, "/assets?via=other", alex.Email, "user").Body.String(),
 	} {
 		if strings.Contains(page, kit) {
-			t.Error("checklist return outside the member's kit lookup")
+			t.Error("checklist return outside a kit lookup")
 		}
 	}
 	dinghy := get(h, "/assets/SBSC-DGY-001", alex.Email, "user")
 	if dinghy.Code != 200 || !strings.Contains(dinghy.Body.String(), `href="https://bookings.demo.backbar.run/bookings?dinghy=SBSC-DGY-001" rel="noreferrer">Plan an outing</a>`) || !strings.Contains(dinghy.Body.String(), "This adds the dinghy to your plan. It does not reserve a boat.") {
 		t.Errorf("available dinghy missing the sailing planner handoff (status %d)", dinghy.Code)
 	}
-	adminDinghy := get(h, "/assets/SBSC-DGY-001", taylor.Email, "user,admin")
-	if adminDinghy.Code != 200 || strings.Contains(adminDinghy.Body.String(), "bookings.demo.backbar.run") {
-		t.Errorf("admin dinghy page must not offer the member sailing planner (status %d)", adminDinghy.Code)
-	}
+	expect(t, get(h, "/assets/SBSC-DGY-001", taylor.Email, "user,admin"), 200,
+		`href="https://bookings.demo.backbar.run/bookings?dinghy=SBSC-DGY-001"`)
 	damagedDinghy := get(h, "/assets/SBSC-DGY-006", alex.Email, "user")
 	if damagedDinghy.Code != 200 || strings.Contains(damagedDinghy.Body.String(), "Plan an outing") {
 		t.Errorf("dinghy needing attention must not offer the sailing planner (status %d)", damagedDinghy.Code)
@@ -218,10 +277,9 @@ func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 	}
 	expect(t, get(h, "/assets/SBSC-TRL-003?via=kit", alex.Email, "user"), 200,
 		`href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001?example=gear"`, `status=Available&amp;via=kit`)
-	adminTrolley := get(h, "/assets/SBSC-TRL-003", taylor.Email, "user,admin")
-	if adminTrolley.Code != 200 || strings.Contains(adminTrolley.Body.String(), "requests.demo.backbar.run") {
-		t.Errorf("admin trolley page must not offer the member repair thread (status %d)", adminTrolley.Code)
-	}
+	expect(t, get(h, "/assets/SBSC-TRL-003?via=kit", taylor.Email, "user,admin"), 200,
+		`href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001?example=gear"`)
+
 	for _, path := range []string{"/assets/SBSC-TRL-003", "/report-damage/SBSC-TRL-003"} {
 		page := get(h, path, alex.Email, "user")
 		if page.Code != 200 || !strings.Contains(page.Body.String(), "Administrators and anyone using this account can see your report and photo.") || strings.Contains(page.Body.String(), "Only you") {

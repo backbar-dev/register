@@ -20,13 +20,13 @@
 <script src="{{asset "js/vendor/alpine-csp.min.js"}}" defer></script>
 {{.FrameTag}}
 </head>
-{{$clubMember := and .SignedIn .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole))}}
-<body class="layout{{if .Site.Pack}} layout--pack{{end}}{{if .Site.Native}} native{{end}}"{{if .Site.Native}} data-material="{{.Site.Material}}" data-nav="{{if $clubMember}}top{{else}}{{.Site.Navigation}}{{end}}" data-texture="{{.Site.Texture}}" data-states="{{.Site.States}}" data-masthead="{{.Site.Masthead}}"{{end}}>
+{{$clubVisitor := and .SignedIn .Site.ClubVisit (.Identity.HasRole "user")}}
+<body class="layout{{if .Site.Pack}} layout--pack{{end}}{{if .Site.Native}} native{{end}}"{{if .Site.Native}} data-material="{{.Site.Material}}" data-nav="{{if $clubVisitor}}top{{else}}{{.Site.Navigation}}{{end}}" data-texture="{{.Site.Texture}}" data-states="{{.Site.States}}" data-masthead="{{.Site.Masthead}}"{{end}}>
 {{if .Site.HealthUnattested}}
 <div class="banner" role="alert">This is a prototype. It is not yet approved to hold the sensitive information it is built for, so please do not enter any real details.</div>
 {{end}}
 <header class="masthead">
-  <a class="masthead-name" href="{{if $clubMember}}{{.CatalogueURL}}{{else}}/{{end}}">{{if $clubMember}}<svg width="40" height="31" viewBox="0 0 59 45" fill="none" aria-hidden="true" focusable="false">
+  <a class="masthead-name" href="{{if $clubVisitor}}{{.CatalogueURL}}{{else}}/{{end}}">{{if $clubVisitor}}<svg width="40" height="31" viewBox="0 0 59 45" fill="none" aria-hidden="true" focusable="false">
   <path d="M4 4v35M1 41h6" stroke="#102e46" stroke-width="2.3" stroke-linecap="round"/>
   <circle cx="4" cy="3" r="2.3" fill="#102e46"/>
   <path d="M7 5 57 19 7 34z" fill="#102e46"/>
@@ -38,7 +38,7 @@
   <nav class="masthead-nav" aria-label="Main" x-data="menu">
     <button type="button" class="menu-button" x-on:click="toggle" x-bind:aria-expanded="expanded">{{template "icon-menu"}}Menu</button>
     <ul class="menu" x-bind:class="menuClass">
-      {{if $clubMember}}
+      {{if $clubVisitor}}
       <li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer">Front desk</a></li>
       <li><a href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Bookings</a></li>
       <li><a href="{{.CatalogueURL}}" aria-current="page">Register</a></li>
@@ -46,22 +46,22 @@
       {{else}}
       <li><a href="{{.CatalogueURL}}"{{if eq .Path "/assets"}} aria-current="page"{{end}}>Catalogue</a></li>
       {{end}}
-      {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
+      {{if and (not $clubVisitor) (.Identity.HasRole .Site.AdminRole)}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
       <li class="menu-who"><span class="visually-hidden">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span> <span class="register-role">{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</span></li>
       <li>{{if .Site.AutheliaSignOutURL}}<a href="{{.Site.AutheliaSignOutURL}}">Sign out</a>{{else}}{{template "sign-out" .Site}}{{end}}</li>
     </ul>
   </nav>
   {{end}}
-  {{if and $clubMember .Site.Native}}
+  {{if and $clubVisitor .Site.Native}}
   <button type="button" class="club-account" popovertarget="account" aria-label="Account">
     <svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg>
     <span>Account</span>
   </button>
   {{end}}
 </header>{{if and .Site.Native .SignedIn}}
-<nav class="tabbar" aria-label="Sections"{{if $clubMember}} data-club-tabs{{end}}>
+<nav class="tabbar" aria-label="Sections"{{if $clubVisitor}} data-club-tabs{{end}}>
   <ul>
-    {{if $clubMember}}
+    {{if $clubVisitor}}
     <li><a href="https://southbay.backbar.run/handbook/" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Front desk</span></a></li>
     <li><a href="https://bookings.demo.backbar.run/bookings" rel="noreferrer"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-clock"/></svg><span>Bookings</span></a></li>
     <li><a href="{{.CatalogueURL}}" aria-current="page"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-list"/></svg><span>Register</span></a></li>
@@ -70,8 +70,8 @@
     <li><a href="/"{{if eq .Path "/"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-house"/></svg><span>Home</span></a></li>
     <li><a href="{{.CatalogueURL}}"{{if eq .Path "/assets"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-list"/></svg><span>Catalogue</span></a></li>
     {{end}}
-    {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-settings"/></svg><span>Administration</span></a></li>{{end}}
-    {{if not $clubMember}}<li><button type="button" popovertarget="account"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg><span>Account</span></button></li>{{end}}
+    {{if and (not $clubVisitor) (.Identity.HasRole .Site.AdminRole)}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-settings"/></svg><span>Administration</span></a></li>{{end}}
+    {{if not $clubVisitor}}<li><button type="button" popovertarget="account"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-user"/></svg><span>Account</span></button></li>{{end}}
   </ul>
 </nav>
 <div class="sheet" id="account" popover aria-labelledby="account-title">
@@ -83,6 +83,12 @@
   </div>
 </div>{{end}}
 <main class="page">
+{{if .SwitchLink}}
+<div class="register-account">
+  <span>Signed in as <strong>{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</strong></span>
+  {{.SwitchLink}}
+</div>
+{{end}}
 {{if .Site.ClubVisit}}<p class="hint" role="note">Everyone can see what you enter. Use fictional details only. The demo resets every 12 hours.</p>{{end}}
 {{template "content" .}}
 </main>

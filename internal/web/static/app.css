@@ -822,6 +822,21 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 }
 .register-subnav a { display: flex; align-items: center; min-height: 44px; }
 .register-club { font-weight: 650; }
+.register-subnav:has(a[href="/admin"]) { display:flex; }
+.register-account {
+  margin-block-end: var(--space-3);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.register-account .demo-switch {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .35rem .8rem; border: 1px solid currentColor; border-radius: var(--radius-m);
+  color: var(--brand-link); font-weight: 700; text-decoration: none;
+}
+.register-account .demo-switch:is(:hover,:focus-visible) { text-decoration: underline; }
+@media (max-width: 27rem) {
+  .register-account .demo-switch { width: 100%; }
+}
 .register-role { font-size: .875rem; font-weight: 600; }
 .menu .menu-who {
   position: relative;

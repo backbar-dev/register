@@ -30,7 +30,7 @@ func (s *Server) fromKit(r *http.Request) bool {
 		return false
 	}
 	id, ok := gateway.From(r.Context())
-	if !ok || id.HasRole(s.site.AdminRole) {
+	if !ok || !id.HasRole("user") {
 		return false
 	}
 	if r.Method == http.MethodPost {
