@@ -98,6 +98,10 @@ func (s *Server) loanCreateForm(a store.Asset) formView {
 	v := formForAsset(a, "Record a loan", "/admin/loans/"+a.ID+"/record", "Record the loan", assetPath(a.ID), fields...)
 	v.LoanAssetID = a.ID
 	v.Help = "To lend this item to the demo member, enter member@example.com. Please do not enter a real address or personal information."
+	if s.site.ClubVisit {
+		v.set("borrower", "member@example.com")
+		v.Help = "Use member@example.com to show this loan under My loans for the demo member."
+	}
 	s.suggestLoanDue(&v, time.Now())
 	return v
 }

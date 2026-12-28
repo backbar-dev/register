@@ -72,6 +72,7 @@ func TestChecklistDamageReturn(t *testing.T) {
 	f := fixture(t, site)
 	const path = "/report-damage/SBSC-RAD-001"
 	const marker = `name="via" value="kit"`
+	expect(t, f.get(path+"?via=kit", taylor), 200, marker)
 	expect(t, f.get(path+"?q=radio&via=kit", alex), 200, marker, `href="/assets/SBSC-RAD-001?q=radio&amp;via=kit"`)
 	fields := url.Values{"via": {"kit"}, "details": {" "}}
 	expect(t, f.post(path, fields, alex), 422, marker, `aria-invalid="true" aria-describedby="details-error"`, `href="/assets/SBSC-RAD-001?via=kit"`)
@@ -91,7 +92,7 @@ func TestChecklistDamageReturn(t *testing.T) {
 	expect(t, f.post(path, fields, alex), 422, marker, `href="`+receipt+`"`)
 	for _, page := range []*httptest.ResponseRecorder{
 		f.get(path+"?via=other", alex),
-		f.get(path+"?via=kit", taylor),
+		f.get(path+"?via=other", taylor),
 		fixture(t, nativeSite).get(path+"?via=kit", alex),
 	} {
 		expect(t, page, 200)
