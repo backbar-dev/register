@@ -46,16 +46,16 @@
 
 {{define "damage-match"}}{{template "matching-report" .Data}}{{end}}
 {{define "matching-report"}}
-  <p role="status"><a href="/faults/{{.DamageMatch}}{{if .FromKit}}?via=kit{{end}}">View your matching report</a></p>
+  <p role="status"><a href="/faults/{{.DamageMatch}}{{.KitSearch}}">View your matching report</a></p>
   <label class="check"><input type="checkbox" name="repeat_of" value="{{.DamageMatch}}"> This is a separate incident</label>
 {{end}}
 
 {{define "record-form"}}
 {{if and .Help (not .DamageReport)}}<p>{{.Help}}</p>{{end}}
 {{if and .Error (not .DamageMatch)}}<p class="register-error" role="alert">{{.Error}}</p>{{end}}
-<form class="register-form" method="post" action="{{.Action}}"{{if .DamageReport}}
-      hx-post="{{.Action}}"{{if .PhotoLimit}} hx-encoding="multipart/form-data"{{end}} hx-target="#damage-error" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"{{end}}{{if .PhotoLimit}} enctype="multipart/form-data"{{end}}>{{template "demo-generation"}}
-  {{if .FromKit}}<input type="hidden" name="via" value="kit">{{end}}
+<form class="register-form" method="post" action="{{.Action}}{{.KitSearch}}"{{if .DamageReport}}
+      hx-post="{{.Action}}{{.KitSearch}}"{{if .PhotoLimit}} hx-encoding="multipart/form-data"{{end}} hx-target="#damage-error" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"{{end}}{{if .PhotoLimit}} enctype="multipart/form-data"{{end}}>{{template "demo-generation"}}
+  {{if .KitSearch}}<input type="hidden" name="via" value="kit">{{end}}
   {{if .LoanRevision}}<input type="hidden" name="loan_revision" value="{{.LoanRevision}}">{{end}}
   {{if .InspectionCheck}}<input type="hidden" name="inspection_check" value="check">{{end}}
   {{if and .InspectionCheck (ne .InspectionCheck "check")}}

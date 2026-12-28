@@ -128,7 +128,8 @@ type formView struct {
 	LoanAssetID, LoanRevision                                        string
 	LoanConflict                                                     bool
 	LoanAlternatives                                                 []store.Asset
-	InDialog, DamageReport, ReattachPhoto, FromKit                   bool
+	InDialog, DamageReport, ReattachPhoto                            bool
+	KitSearch                                                        string
 	Heading, AssetName, AssetCode, Action, Button, Back, Error, Help string
 	Fields                                                           []field
 	PhotoLimit                                                       int
@@ -283,7 +284,10 @@ func resultFilters(r *http.Request) url.Values {
 }
 
 func resultQuery(r *http.Request, page int) string {
-	q := resultFilters(r)
+	return pageQuery(resultFilters(r), page)
+}
+
+func pageQuery(q url.Values, page int) string {
 	if page > 1 {
 		q.Set("page", strconv.Itoa(page))
 	}

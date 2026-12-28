@@ -43,4 +43,9 @@ func TestClubSizeSearchRequiresKnownSize(t *testing.T) {
 	if got := nativeSite.catalogueResults(r, c); got.Total != 1 || got.Assets[0].Name != "Extra large buoyancy aid" {
 		t.Fatal("ordinary substring search changed")
 	}
+	c.Assets = append(c.Assets, store.Asset{Name: "Large buoyancy aid"},
+		store.Asset{Name: "LARGE buoyancy aid 42"}, store.Asset{Name: "Extra large buoyancy aid 42"})
+	if got := site.catalogueResults(r, c); got.Total != 2 || got.Assets[0].Name != "Large buoyancy aid" || got.Assets[1].Name != "LARGE buoyancy aid 42" {
+		t.Fatalf("expected exact names including numbered items, got %v", got.Assets)
+	}
 }

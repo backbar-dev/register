@@ -3,7 +3,7 @@
 {{template "kit-return" .}}
 <header class="page-head dock-item">
   <div class="register-wrap"><p><code>{{.Data.Asset.Code}}</code></p><h1>Damage report</h1></div>
-  <a class="register-wrap" href="/assets/{{.Data.AssetID}}{{if .Data.FromKit}}?via=kit{{end}}">{{.Data.Asset.Name}}</a>
+  <a class="register-wrap" href="/assets/{{.Data.AssetID}}{{.Data.KitSearch}}">{{.Data.Asset.Name}}</a>
 </header>
 <dl class="register-facts">
   {{if or (not .Site.ClubVisit) (.Identity.HasRole .Site.AdminRole)}}<dt>Current condition</dt><dd>{{or .Data.Asset.Condition "Unrecorded"}}</dd>{{end}}
@@ -16,7 +16,7 @@
 <figure><img class="register-photo" src="/faults/{{.Data.ID}}/photo" alt="Photo submitted with the damage report for {{.Data.Asset.Name}}"></figure>
 {{end}}
 {{if or .Data.FromKit (ne .Data.Asset.Status "Available")}}
-<div class="actions"><a class="button" href="/assets/{{.Data.AssetID}}{{if .Data.FromKit}}?via=kit{{end}}#alternatives-heading">Find other equipment</a></div>
+<div class="actions"><a class="button" href="/assets/{{.Data.AssetID}}{{.Data.KitSearch}}#alternatives-heading">Find other equipment</a></div>
 {{end}}
 {{if .Identity.HasRole .Site.AdminRole}}
 <div class="actions"><a href="/admin/maintenance/{{.Data.AssetID}}">Maintenance history</a>

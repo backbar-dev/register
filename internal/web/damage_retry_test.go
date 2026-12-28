@@ -53,7 +53,7 @@ func TestDamageRetry(t *testing.T) {
 				t.Fatal("lost description")
 			}
 			w = httptest.NewRecorder()
-			damageReceipt(w, r, "saved", false)
+			damageReceipt(w, r, "saved", "")
 			if kind == "inline" {
 				if w.Code != 204 || w.Header().Get("HX-Redirect") != "/faults/saved" {
 					t.Fatal("missing inline receipt")
