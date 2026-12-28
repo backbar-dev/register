@@ -213,7 +213,7 @@ func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 		t.Errorf("dinghy needing attention must not offer the sailing planner (status %d)", damagedDinghy.Code)
 	}
 	trolley := get(h, "/assets/SBSC-TRL-003", alex.Email, "user")
-	if trolley.Code != 200 || !strings.Contains(trolley.Body.String(), `href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001" rel="noreferrer">Open the trolley repair request</a>`) {
+	if trolley.Code != 200 || !strings.Contains(trolley.Body.String(), `<a class="button button--primary" href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001" rel="noreferrer">View existing wheel repair</a>`) {
 		t.Errorf("member trolley page missing the seeded repair handoff (status %d)", trolley.Code)
 	}
 	expect(t, get(h, "/assets/SBSC-TRL-003?via=kit", alex.Email, "user"), 200,
@@ -230,6 +230,39 @@ func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 	}
 	if strings.Contains(home.Body.String()+assets.Body.String(), "club.example.invalid") {
 		t.Error("club visit links to a rehearsal-only destination")
+	}
+}
+
+func TestClubVisitMarksOriginalTrolleyNoteAfterRepair(t *testing.T) {
+	f := fixture(t, nativeSite, demoDataset(t, generationAfter))
+	path := assetPath("SBSC-TRL-003")
+	initial := f.get(path, alex)
+	expect(t, initial, http.StatusOK, "Needs attention", "One wheel has seized.")
+	if strings.Contains(initial.Body.String(), "Original note") {
+		t.Fatal("the initial equipment note should not be marked historical")
+	}
+
+	yesterday := time.Now().In(f.zone).AddDate(0, 0, -1)
+	fields := url.Values{
+		"demo_generation": {generationAfter}, "kind": {"Maintenance"}, "condition": {"Good"},
+		"details": {"Replaced the seized wheel."}, "work_date": {yesterday.Format(time.DateOnly)},
+		"work_time": {"12:00"},
+	}
+	receipt := f.request(demoForm(historyPath("SBSC-TRL-003")+"/record", fields), taylor)
+	expect(t, receipt, http.StatusSeeOther)
+
+	repaired := f.get(path, alex)
+	expect(t, repaired, http.StatusOK, `>Available<`, "Original note</strong><br>One wheel has seized.",
+		`<a class="button" href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001" rel="noreferrer">View existing wheel repair</a>`)
+	if strings.Contains(repaired.Body.String(), `<a class="button button--primary" href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001"`) {
+		t.Fatal("the existing repair link should not be primary after the trolley is repaired")
+	}
+
+	ordinary := fixture(t, nativeSite)
+	ordinaryDetail := ordinary.get(path, alex)
+	expect(t, ordinaryDetail, http.StatusOK, "One wheel has seized.")
+	if strings.Contains(ordinaryDetail.Body.String(), "Original note") || strings.Contains(ordinaryDetail.Body.String(), "View existing wheel repair") {
+		t.Fatal("ordinary equipment detail contains member-demo copy")
 	}
 }
 

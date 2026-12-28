@@ -29,6 +29,7 @@ type Asset struct {
 	Retired, OnLoan, Baseline, HasPhoto                      bool
 
 	BaselineConditionAt string
+	ConditionUpdated    bool
 	LastWork            time.Time
 }
 
@@ -220,6 +221,7 @@ func (s *Store) Catalogue(ctx context.Context, scopes CatalogueScopes) (Catalogu
 	for i, a := range c.Assets {
 		if item, ok := latest[a.ID]; ok && item.at >= a.BaselineConditionAt {
 			c.Assets[i].Condition = item.label
+			c.Assets[i].ConditionUpdated = true
 			c.Assets[i].LastWork = parseTime(item.at)
 		}
 	}
