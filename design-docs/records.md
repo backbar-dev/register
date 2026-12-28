@@ -39,4 +39,10 @@ A break-glass card and a device on the organisation's network name nobody, so th
 
 ## Reading across everyone's records
 
-The app's code never reads across everyone's records.
+The app's code reads every person's records in these places, for the reasons given.
+
+| Records | Reason |
+|---|---|
+| Seed equipment | South Bay demo mail uses only the immutable original equipment names and codes. |
+| Damage reports | Public South Bay demo mail lists damage report references for the two fictional accounts without details or photos. |
+| Loans | Public South Bay demo mail lists loan and return references for the two fictional accounts without names or notes. |
