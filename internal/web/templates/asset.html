@@ -14,14 +14,14 @@
       <dt>Location</dt><dd>{{$a.Location}}</dd>
       {{if ne $a.Condition $a.Status}}<dt>Condition</dt><dd>{{$a.Condition}}</dd>{{end}}
     </dl>
-    {{if $a.Notes}}<p class="register-text item-note">{{$a.Notes}}</p>{{end}}
+    {{if $a.Notes}}<p class="register-text item-note">{{if and .Site.ClubVisit $a.Baseline $a.ConditionUpdated}}<strong>Original note</strong><br>{{end}}{{$a.Notes}}</p>{{end}}
     {{if and .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole))}}
     {{with .Data.BookingURL}}
     <p><a href="{{.}}" rel="noreferrer">Plan an outing</a>. This adds the dinghy to your plan. It does not reserve a boat.</p>
     {{end}}
     {{end}}
     {{if and .Site.ClubVisit (not (.Identity.HasRole .Site.AdminRole)) (eq $a.ID "SBSC-TRL-003")}}
-    <p class="actions"><a class="button button--primary" href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001{{if .Data.FromKit}}?example=gear{{end}}" rel="noreferrer">Open the trolley repair request</a></p>
+    <p class="actions"><a class="button{{if eq $a.Status "Needs attention"}} button--primary{{end}}" href="https://requests.demo.backbar.run/requests/01KBP000000000000000000001{{if .Data.FromKit}}?example=gear{{end}}" rel="noreferrer">View existing wheel repair</a></p>
     {{end}}
     {{with .Data.DamageForm .Site}}
     <div x-data="damageReport">
