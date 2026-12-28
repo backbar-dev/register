@@ -1,9 +1,8 @@
 {{define "content"}}
-{{template "register-links" .}}
-{{template "kit-return" .}}
 {{$v := .Data}}
+{{if $v.FromKit}}{{template "kit-return" .}}{{else}}{{template "register-links" .}}{{end}}
 {{$filtered := or $v.Category $v.Location $v.Status}}
-<header class="dock-head">
+<header class="dock-head{{if $v.FromKit}} kit-catalogue{{end}}">
   <h1>Equipment catalogue</h1>
   {{if .Identity.HasRole .Site.AdminRole}}<a class="button button--primary" href="/admin/assets/register">Add equipment</a>{{end}}
   {{/* Decorative artwork adapted from Label v0.5.0, cmd/showcase/assets/scenes.html, dock-plate. */}}
@@ -57,14 +56,14 @@
 
   </svg>
 </header>
-<form class="register-filters" role="search" method="get" action="/assets">
+<form class="register-filters{{if or $v.FromKit $v.Sizes}} kit-search{{end}}" role="search" method="get" action="/assets">
   {{if $v.FromKit}}<input type="hidden" name="via" value="kit">{{end}}
   <div class="register-field register-search"><label for="q">Search equipment</label>
     <input id="q" type="search" name="q" maxlength="160" value="{{$v.Query}}" placeholder="Name or code">
   </div>
-  <button type="submit" class="button button--primary">Search</button>
+  <button type="submit" class="button button--primary">{{if or $v.FromKit $v.Sizes}}<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{end}}<span>Search</span></button>
   <details{{if $filtered}} open{{end}}>
-    <summary>Filter by category, location or availability</summary>
+    <summary>{{if or $v.FromKit $v.Sizes}}Filters{{else}}Filter by category, location or availability{{end}}</summary>
     <div class="dock-options">
   <div class="register-field"><label for="category">Category</label>
     <select id="category" name="category">
@@ -95,6 +94,11 @@
   </details>
   {{if and $v.Query (not $filtered)}}<a href="/assets{{if $v.FromKit}}?via=kit{{end}}">Clear search</a>{{end}}
 </form>
+{{with $v.Sizes}}
+<nav class="aid-sizes" aria-label="Buoyancy aid size">
+  {{range .}}<a class="aid-choice" href="{{.URL}}" aria-label="{{.Label}}"{{if .Selected}} aria-current="page"{{end}}><span>{{.Label}}</span><span>{{.Short}}</span></a>{{end}}
+</nav>
+{{end}}
 {{if $v.Assets}}
 {{template "fleet-drawings"}}
 <div class="table-wrap" tabindex="0" role="region" aria-label="Equipment search results">
@@ -105,7 +109,7 @@
       {{range $v.Assets}}<tr role="row">
         {{/* A non-interactive destination keeps a pointer return quiet. Tab
             still enters the corresponding equipment link first. */}}
-        <th role="rowheader" scope="row" id="item-{{.ID}}">{{template "boat-drawing" .}}<a href="{{$v.DetailURL .ID}}">{{.Name}}</a><br><code>{{.Code}}</code></th>
+        <th role="rowheader" scope="row" id="item-{{.ID}}">{{template "boat-drawing" .}}<a href="{{$v.DetailURL .ID}}">{{.Name}}{{if $.Site.ClubVisit}}{{with aidSize .}} · {{.}}{{end}}{{end}}</a><br><code>{{.Code}}</code></th>
         <td role="cell"><span aria-hidden="true">Category</span>{{.Category}}</td>
         <td role="cell"><span aria-hidden="true">Location</span>{{.Location}}</td>
         <td role="cell"{{if eq .Status .Condition}} class="catalogue-repeated"{{end}}><span aria-hidden="true">Condition</span>{{.Condition}}</td>

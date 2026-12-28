@@ -25,6 +25,7 @@ func parsePages(s *Server) (*pages, error) {
 	funcs := template.FuncMap{
 		"demoGeneration": s.store.DemoGeneration,
 		"boatDrawing":    boatDrawing,
+		"aidSize":        aidSize,
 		"asset":          s.static.URL,
 		"brand":          s.brand.URL,
 		"date":           func(t time.Time) string { return t.In(s.zone).Format("2 January 2006, 3:04 pm") },

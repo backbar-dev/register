@@ -32,7 +32,7 @@ func TestCatalogueReferences(t *testing.T) {
 		{"trolley", "", 2, "two"},
 	} {
 		r := httptest.NewRequest("GET", "/assets?q="+url.QueryEscape(tc.query)+tc.filter, nil)
-		v := catalogueResults(r, c)
+		v := nativeSite.catalogueResults(r, c)
 		if v.Total != tc.count || len(v.Assets) != tc.count || tc.count > 0 && v.Assets[0].ID != tc.first {
 			t.Errorf("%s%s: %v", tc.query, tc.filter, v.Assets)
 		}
