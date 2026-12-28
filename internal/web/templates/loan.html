@@ -1,0 +1,45 @@
+{{define "content"}}
+{{template "register-links" .}}
+{{$loan := .Data.Loan}}
+<header class="page-head dock-item"><h1>Loan details</h1>{{template "status" $loan.Status}}</header>
+<p class="register-wrap loan-asset"><a href="/assets/{{$loan.AssetID}}">{{$loan.Asset.Name}}</a> <code>{{$loan.Asset.Code}}</code></p>
+<dl class="register-facts loan-facts">
+  {{if .Identity.HasRole .Site.AdminRole}}<dt>Borrower</dt><dd class="register-wrap">{{$loan.Borrower}}</dd>{{end}}
+  {{if and $loan.Asset.ID (not $loan.ReturnedAt.IsZero)}}<dt>Availability now</dt><dd>{{$loan.Asset.Status}}</dd>{{end}}
+  <dt>Current condition</dt><dd>{{or $loan.Asset.Condition "Unrecorded"}}</dd>
+  <dt>Recorded</dt><dd>{{date $loan.CreatedAt}}</dd>
+  <dt>Due</dt><dd>{{date $loan.DueAt}}</dd>
+  {{if not $loan.ReturnedAt.IsZero}}<dt>Returned</dt><dd>{{date $loan.ReturnedAt}}</dd>{{end}}
+</dl>
+{{if $loan.Notes}}<h2>Loan notes</h2><p class="register-text">{{$loan.Notes}}</p>{{end}}
+{{if .Identity.HasRole .Site.AdminRole}}
+{{if $loan.ReturnedAt.IsZero}}
+<details class="register-retire">
+  <summary>Change the due time or notes</summary>
+  {{template "record-form" .Data.Form}}
+</details>
+{{template "return-desk" .Data}}
+{{end}}
+<p><a class="button button--quiet" href="/admin/loans/overdue">Overdue returns</a></p>
+{{end}}
+{{end}}
+
+{{define "return-desk"}}
+<section id="return" aria-labelledby="return-title">
+  <h2 id="return-title">Return check</h2>
+  {{if eq .Loan.Asset.Condition "Needs attention"}}
+  <p><strong>Needs attention.</strong> The equipment will stay out of circulation after this return.</p>
+  {{else}}
+  <p>If the equipment needs repair, record an inspection and choose “Needs attention” before you record the return.</p>
+  {{end}}
+  <details class="register-retire">
+    <summary>Record an inspection before return</summary>
+    <p><a href="/loans/{{.Loan.ID}}" target="_blank" rel="noopener">Check the latest loan status in a new tab</a></p>
+    {{template "record-form" .Inspection}}
+  </details>
+  <p class="inspection-draft" role="status">Your inspection is unsaved. <a href="#details">Review your findings</a> before recording the return.</p>
+  <form class="register-form" action="/admin/loans/{{.Loan.ID}}/change" method="post">{{template "demo-generation"}}
+    <button type="submit" class="button button--primary" name="action" value="return">Record the return</button>
+  </form>
+</section>
+{{end}}

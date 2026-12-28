@@ -1,0 +1,10 @@
+# Copied by make pack from the release below. Do not edit: run make pack.
+module github.com/backbar-dev/label
+version v0.14.0
+pack drydock
+sum h1:ZGmasbb3vQVgx6bwArr2Bx7/toiyxb8l6H5ViEHEd8M=
+file brand.css 71561bdd65a86086cd60bd33e1ca4603a0d48e431d3d05844dd5edbb32688437
+file brand.yaml 559666e64fe2cd1b60d5856c9ae4d0b3ae17a28d455aabc85727b2d128410646
+file icon.svg 609f280508e06ff78cbe484d84e363f645f32c619a8202bf61a9496624b3090a
+file logo-on-band.svg 41728719fd0d61c48554a2faef723f617f6e139b5f98f7325156fc4c22b53a89
+file logo.svg 5781645fb67dec00ccb0c8142181fd5325983b441f54d9ebbea36dc5c1c8cee1

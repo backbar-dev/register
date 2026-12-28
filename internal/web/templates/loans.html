@@ -1,0 +1,25 @@
+{{define "content"}}
+{{template "register-links" .}}
+<header class="page-head">
+  <h1>{{if .Data.Overdue}}Overdue returns{{else if .Identity.HasRole .Site.AdminRole}}Workspace loans{{else}}My loans{{end}}</h1>
+  {{if and (.Identity.HasRole .Site.AdminRole) (not .Data.Overdue)}}<a class="button" href="/admin/loans/overdue">Overdue returns</a>{{end}}
+</header>
+{{if .Data.Rows}}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Loans">
+  <table class="register-table register-results loan-results" role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th>{{if .Identity.HasRole .Site.AdminRole}}<th role="columnheader" scope="col">Borrower</th>{{end}}<th role="columnheader" scope="col">Due</th><th role="columnheader" scope="col">Status</th></tr></thead>
+    <tbody role="rowgroup">
+    {{range .Data.Rows}}<tr role="row">
+      <th role="rowheader" scope="row"><a aria-label="{{.Asset.Name}} · {{.Status}} · {{date .DueAt}}" href="/loans/{{.ID}}">{{.Asset.Name}}</a><br><code>{{.Asset.Code}}</code>
+        {{if and .Asset.ID (not .ReturnedAt.IsZero)}}<br><small>Now · {{template "status" .Asset.Status}}</small>{{end}}
+      </th>
+      {{if $.Identity.HasRole $.Site.AdminRole}}<td role="cell" class="register-wrap"><span aria-hidden="true">Borrower</span>{{.Borrower}}</td>{{end}}
+      <td role="cell"><span aria-hidden="true">Due</span>{{date .DueAt}}</td>
+      <td role="cell" class="loan-status">{{template "status" .Status}}</td>
+    </tr>{{end}}
+    </tbody>
+  </table>
+</div>
+{{else if .Data.Overdue}}<p>No loans are overdue.</p>{{else}}<p>There are no loans to show.</p>{{end}}
+{{template "page-links" .Data.Paging}}
+{{end}}

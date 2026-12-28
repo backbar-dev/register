@@ -1,0 +1,125 @@
+backbar: 1
+name: "register"
+title: 'Equipment Log'
+site:
+  health:
+    command: [CMD, /app, -healthcheck]
+data:
+  class: personal
+settings:
+  - name: TIME_ZONE
+    default: "Australia/Melbourne"
+    secret: false
+    required: false
+  - name: WORD_FILTER
+    default: "off"
+    secret: false
+    required: false
+storage:
+  - path: /data
+    kind: data
+    backup: sqlite
+roles:
+  - { name: admin, label: "Administrator" }
+routes:
+  - { path: /, methods: [GET], who: public }
+  - { path: /admin, methods: [GET], who: admin }
+  - { path: /admin/assets/**, methods: [GET, POST], who: admin }
+  - { path: /admin/assets/register, methods: [GET, POST], who: admin }
+  - { path: /admin/categories, methods: [GET, POST], who: admin }
+  - { path: /admin/categories/**, methods: [POST], who: admin }
+  - { path: /admin/inspections/**, methods: [GET, POST], who: admin }
+  - { path: /admin/loans/**, methods: [GET, POST], who: admin }
+  - { path: /admin/loans/overdue, methods: [GET], who: admin }
+  - { path: /admin/locations, methods: [GET, POST], who: admin }
+  - { path: /admin/locations/**, methods: [POST], who: admin }
+  - { path: /admin/maintenance/**, methods: [GET, POST], who: admin }
+  - { path: /assets, methods: [GET], who: user }
+  - { path: /assets/**, methods: [GET], who: user }
+  - { path: /brand/**, methods: [GET], who: public }
+  - { path: /categories, methods: [GET], who: user }
+  - { path: /faults, methods: [GET], who: user }
+  - { path: /faults/**, methods: [GET], who: user }
+  - { path: /loans, methods: [GET], who: user }
+  - { path: /loans/**, methods: [GET], who: user }
+  - { path: /locations, methods: [GET], who: user }
+  - { path: /privacy, methods: [GET], who: public }
+  - { path: /report-damage/**, methods: [GET, POST], who: user }
+  - { path: /static/**, methods: [GET], who: public }
+circuit:
+  records:
+    - table: baseline_assets
+      label: Seed equipment
+      read: public
+      change: role:admin
+      reason: Immutable fictional equipment in this copy. No route writes this table.
+    - table: baseline_categories
+      label: Seed categories
+      read: public
+      change: role:admin
+      reason: Immutable fictional categories in this copy. No route writes this table.
+    - table: baseline_locations
+      label: Seed locations
+      read: public
+      change: role:admin
+      reason: Immutable fictional locations in this copy. No route writes this table.
+    - table: baseline_inspections
+      label: Seed inspections
+      read: role:admin
+      change: role:admin
+      reason: Immutable fictional maintenance history for this copy’s administrators. No route writes this table.
+    # Signed-in members see the workspace catalogue, and administrators add and retire equipment.
+    - table: assets
+      label: Equipment
+      read: public
+      change: role:admin
+      reason: Catalogue and availability are shared with signed-in members of the same workspace.
+    # Signed-in members see the workspace categories, and administrators manage them.
+    - table: categories
+      label: Categories
+      read: public
+      change: role:admin
+      reason: Categories are shown with equipment in the workspace catalogue.
+    # Signed-in members see the workspace locations, and administrators manage them.
+    - table: locations
+      label: Locations
+      read: public
+      change: role:admin
+      reason: Locations are shown with equipment in the workspace catalogue.
+    # Borrowers and administrators can read a loan, and only administrators can record and change it.
+    - table: loans
+      label: Loans
+      owner: borrower
+      recorded_by: recorded_by
+      read: managed:admin
+      change: role:admin
+      create: on_behalf:admin
+    # Members see whether equipment is on loan, and the projection carries no borrower details.
+    - table: availability
+      label: Equipment on loan
+      read: public
+      change: role:admin
+      reason: Lists equipment on loan within this copy, without dates or member details.
+    # Members can see the latest recorded equipment condition, without inspection details.
+    - table: equipment_condition
+      label: Equipment condition
+      read: public
+      change: role:admin
+      reason: Members need to know the equipment's condition. Inspection and maintenance notes stay private to administrators.
+    # Members can report damage, and the reporter and administrators can see the report.
+    - table: faults
+      label: Damage reports
+      owner: reporter
+      read: managed:admin
+      change: role:admin
+      create: role:user
+    # Only administrators can read and change inspection and maintenance records.
+    - table: inspections
+      label: Inspections and maintenance
+      read: role:admin
+      change: role:admin
+  libraries:
+    - module: gopkg.in/yaml.v3
+      purpose: Reads brand/brand.yaml
+    - module: github.com/backbar-dev/label
+      purpose: The brand pack contract and the shared fonts, which make pack and make generate use

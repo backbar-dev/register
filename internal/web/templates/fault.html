@@ -1,0 +1,31 @@
+{{define "content"}}
+{{template "register-links" .}}
+{{template "kit-return" .}}
+<header class="page-head dock-item">
+  <div class="register-wrap"><p><code>{{.Data.Asset.Code}}</code></p><h1>Damage report</h1></div>
+  <a class="register-wrap" href="/assets/{{.Data.AssetID}}{{if .Data.FromKit}}?via=kit{{end}}">{{.Data.Asset.Name}}</a>
+</header>
+<dl class="register-facts">
+  {{if or (not .Site.ClubVisit) (.Identity.HasRole .Site.AdminRole)}}<dt>Current condition</dt><dd>{{or .Data.Asset.Condition "Unrecorded"}}</dd>{{end}}
+  <dt>Reported</dt><dd>{{date .Data.CreatedAt}}</dd>
+  {{if .Identity.HasRole .Site.AdminRole}}<dt>Reported by</dt><dd class="register-wrap">{{.Data.Reporter}}</dd>{{end}}
+</dl>
+<h2>Damage</h2>
+<p class="register-text">{{.Data.Details}}</p>
+{{if .Data.HasPhoto}}
+<figure><img class="register-photo" src="/faults/{{.Data.ID}}/photo" alt="Photo submitted with the damage report for {{.Data.Asset.Name}}"></figure>
+{{end}}
+{{if or .Data.FromKit (ne .Data.Asset.Status "Available")}}
+<div class="actions"><a class="button" href="/assets/{{.Data.AssetID}}{{if .Data.FromKit}}?via=kit{{end}}#alternatives-heading">Find other equipment</a></div>
+{{end}}
+{{if .Identity.HasRole .Site.AdminRole}}
+<div class="actions"><a href="/admin/maintenance/{{.Data.AssetID}}">Maintenance history</a>
+  <a href="/admin/maintenance/{{.Data.AssetID}}?compare={{.Data.CreatedAt.Unix}}" hx-boost="true" hx-push-url="false" hx-select="#work-comparison" hx-target="#comparison-slot">Compare work dates</a>
+</div>
+<div id="comparison-slot" aria-live="polite"></div>
+<details class="register-retire">
+  <summary>{{.Data.FollowUp.Heading}}</summary>
+  {{template "record-form" .Data.FollowUp}}
+</details>
+{{end}}
+{{end}}

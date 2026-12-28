@@ -1,0 +1,129 @@
+{{define "content"}}
+{{template "register-links" .}}
+{{template "kit-return" .}}
+{{$v := .Data}}
+{{$filtered := or $v.Category $v.Location $v.Status}}
+<header class="dock-head">
+  <h1>Equipment catalogue</h1>
+  {{if .Identity.HasRole .Site.AdminRole}}<a class="button button--primary" href="/admin/assets/register">Add equipment</a>{{end}}
+  {{/* Decorative artwork adapted from Label v0.5.0, cmd/showcase/assets/scenes.html, dock-plate. */}}
+  <svg viewBox="0 0 600 320" aria-hidden="true" focusable="false">
+  <!-- A parts plate. Separate elevations keep the drawing independent of a rigging arrangement. -->
+  <g fill="none" stroke="var(--brand-rule)" stroke-width="1.5">
+    <path d="M20 44V20h24m512 0h24v24M20 276v24h24m512 0h24v-24"/>
+    <path d="M30 234h540" stroke-dasharray="16 5 3 5"/>
+  </g>
+
+  <!-- Braided cover. Two broken edges indicate a sample of a longer line. -->
+  <g transform="translate(115 191) rotate(-29)" stroke="currentColor" stroke-linejoin="round">
+    <path d="M-75-20H68q12 0 12 20T68 20H-75z"
+          fill="var(--brand-surface-2, #eaede0)" stroke-width="5"/>
+    <g fill="none" stroke-width="2.5">
+      <path d="m-67-18 19 25 17-12-17-15m17 0 17 25 16-11-15-14m18 0 15 23L37-9 25-20m18 0 12 19 14-10-7-9"/>
+      <path d="m-64 20 15-11m2 11L-29 8m15-2 13-9m-12 23L5 8m15-4L34-6m-13 26 16-11m19-8 12-9m-10 28 14-11"/>
+      <path d="m-57-16 6 8m30-7 5 7m30-8 5 7m27-7 4 6"/>
+    </g>
+    <ellipse cx="-75" cy="0" rx="10" ry="20" fill="var(--brand-surface, #fff)" stroke-width="4"/>
+    <g fill="currentColor" stroke="none">
+      <ellipse cx="-76" cy="-8" rx="2" ry="3.5"/><ellipse cx="-72" cy="1" rx="2" ry="3.5"/><ellipse cx="-77" cy="8" rx="2" ry="3.5"/>
+    </g>
+  </g>
+
+  <!-- Attachment. Front elevation of the bow and its captive pin. -->
+  <g transform="translate(294 159) rotate(12)" stroke="currentColor" stroke-linejoin="round">
+    <path d="M-32 27v-41a32 32 0 0 1 64 0v41H17v-41a17 17 0 0 0-34 0v41z"
+          fill="var(--brand-surface-2, #eaede0)" stroke-width="5"/>
+    <path d="M-24-11a25 25 0 0 1 26-26" fill="none" stroke-width="2.5"/>
+    <path d="M-37 20h22v24h-22zm53 0h21v24H16z" fill="var(--brand-surface, #fff)" stroke-width="5"/>
+    <path d="M-47 27h90v9h-90zm-8-5h10v20h-10l-5-5V27z"
+          fill="var(--brand-highlight-tint, #feece0)" stroke-width="4"/>
+    <path d="m-29 44 8-8m42 7 6-6" fill="none" stroke-width="2"/>
+  </g>
+
+  <!-- Block. Side elevation with an open cheek showing the sheave and axle. -->
+  <g transform="translate(459 176) rotate(18)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10-71v-12a13 13 0 0 1 26 0v20H5v-20a3 3 0 0 0-6 0v12z"
+          fill="var(--brand-surface-2, #eaede0)" stroke-width="5"/>
+    <path d="M-9-70h28l32 60c18 37-7 69-38 73H0L-8 47l-24-35z"
+          fill="var(--brand-highlight-tint, #feece0)" stroke-width="5"/>
+    <path d="M-19-69H9l34 63a43 43 0 1 1-78-1z"
+          fill="var(--brand-surface, #fff)" stroke-width="5"/>
+    <path d="m-10-55-7 32m13-32-7 32m13-28-6 24" fill="none" stroke-width="2"/>
+    <circle cx="4" cy="14" r="32" fill="var(--brand-surface-2, #eaede0)" stroke-width="4"/>
+    <path d="M-17 24a23 23 0 0 1 28-32m13 10a23 23 0 0 1-15 34" fill="none" stroke-width="2.5"/>
+    <circle cx="4" cy="14" r="8" fill="var(--brand-highlight, #aa6325)" stroke-width="4"/>
+    <path d="m44 32 8-5m-12 13 10-5m-14 13 8-4" fill="none" stroke-width="2"/>
+  </g>
+
+  </svg>
+</header>
+<form class="register-filters" role="search" method="get" action="/assets">
+  {{if $v.FromKit}}<input type="hidden" name="via" value="kit">{{end}}
+  <div class="register-field register-search"><label for="q">Search equipment</label>
+    <input id="q" type="search" name="q" maxlength="160" value="{{$v.Query}}" placeholder="Name or code">
+  </div>
+  <button type="submit" class="button button--primary">Search</button>
+  <details{{if $filtered}} open{{end}}>
+    <summary>Filter by category, location or availability</summary>
+    <div class="dock-options">
+  <div class="register-field"><label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All categories</option>
+      {{range $v.Categories}}<option value="{{.ID}}"{{if eq .ID $v.Category}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </div>
+  <div class="register-field"><label for="location">Location</label>
+    <select id="location" name="location">
+      <option value="">All locations</option>
+      {{range $v.Locations}}<option value="{{.ID}}"{{if eq .ID $v.Location}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </div>
+  <div class="register-field"><label for="status">Availability</label>
+    <select id="status" name="status">
+      <option value="">All equipment</option>
+      <option{{if eq $v.Status "Available"}} selected{{end}}>Available</option>
+      <option{{if eq $v.Status "On loan"}} selected{{end}}>On loan</option>
+      <option{{if eq $v.Status "Needs attention"}} selected{{end}}>Needs attention</option>
+      <option{{if eq $v.Status "Retired"}} selected{{end}}>Retired</option>
+    </select>
+  </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="button button--primary">Apply filters</button>
+      {{if $filtered}}<button type="submit" class="button button--quiet" name="clear" value="filters">Clear filters</button>{{end}}
+    </div>
+  </details>
+  {{if and $v.Query (not $filtered)}}<a href="/assets{{if $v.FromKit}}?via=kit{{end}}">Clear search</a>{{end}}
+</form>
+{{if $v.Assets}}
+{{template "fleet-drawings"}}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Equipment search results">
+  <table class="register-table register-results catalogue-results" role="table">
+    <caption>{{$v.Total}} {{if eq $v.Total 1}}item matches{{else}}items match{{end}}</caption>
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th><th role="columnheader" scope="col">Category</th><th role="columnheader" scope="col">Location</th><th role="columnheader" scope="col">Condition</th><th role="columnheader" scope="col">Availability</th></tr></thead>
+    <tbody role="rowgroup">
+      {{range $v.Assets}}<tr role="row">
+        {{/* A non-interactive destination keeps a pointer return quiet. Tab
+            still enters the corresponding equipment link first. */}}
+        <th role="rowheader" scope="row" id="item-{{.ID}}">{{template "boat-drawing" .}}<a href="{{$v.DetailURL .ID}}">{{.Name}}</a><br><code>{{.Code}}</code></th>
+        <td role="cell"><span aria-hidden="true">Category</span>{{.Category}}</td>
+        <td role="cell"><span aria-hidden="true">Location</span>{{.Location}}</td>
+        <td role="cell"{{if eq .Status .Condition}} class="catalogue-repeated"{{end}}><span aria-hidden="true">Condition</span>{{.Condition}}</td>
+        <td role="cell" class="catalogue-availability">{{template "status" .Status}}</td>
+      </tr>{{end}}
+    </tbody>
+  </table>
+</div>
+{{else if $v.Total}}
+<p>No equipment on this page.</p>
+{{else if and $filtered $v.Query}}
+<p>No match. Clear filters to search all equipment.</p>
+{{else if $filtered}}
+<p>No equipment matches these filters.</p>
+{{else if $v.Query}}
+<p>No match. Check the name or equipment code.</p>
+{{else}}
+<p>There’s no equipment in the catalogue yet.</p>
+{{end}}
+{{template "page-links" $v.Paging}}
+{{end}}

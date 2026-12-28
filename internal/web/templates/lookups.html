@@ -1,0 +1,34 @@
+{{define "content"}}
+{{template "register-links" .}}
+{{$v := .Data}}
+<header class="page-head"><h1>{{$v.Title}}</h1></header>
+{{if $v.Manage}}
+  <p>Changes apply to the catalogue in this workspace.</p>
+  {{if .Data.Error}}<p class="register-error" role="alert">{{.Data.Error}}</p>{{end}}
+  <form class="register-form" method="post" action="{{$v.Path}}">{{template "demo-generation"}}
+    <div class="register-field"><label for="new-name">New {{$v.Singular}} name</label>
+      <input type="text" id="new-name" name="name" maxlength="70" required value="{{if eq $v.EditID ""}}{{$v.Typed}}{{end}}">
+    </div>
+    <button type="submit" class="button button--primary">Add {{$v.Singular}}</button>
+  </form>
+  <h2>Existing {{if eq $v.Singular "category"}}categories{{else}}locations{{end}}</h2>
+{{else if .Identity.HasRole .Site.AdminRole}}
+  <p><a class="button" href="/admin{{$v.Path}}">Manage this list</a></p>
+{{end}}
+{{if $v.List}}
+<ul class="register-links">
+  {{range $v.List}}
+    <li>
+      {{if $v.Manage}}
+      <form method="post" action="{{$v.Path}}/{{.ID}}" class="register-rename">{{template "demo-generation"}}
+        <div class="register-field"><label for="name-{{.ID}}">Rename {{.Name}}</label>
+          <input type="text" id="name-{{.ID}}" name="name" maxlength="70" required value="{{if eq $v.EditID .ID}}{{$v.Typed}}{{else}}{{.Name}}{{end}}">
+        </div>
+        <button type="submit" class="button">Save name</button>
+      </form>
+      {{else}}<a href="/assets?{{$v.Singular}}={{.ID}}">{{.Name}}</a>{{end}}
+    </li>
+  {{end}}
+</ul>
+{{else}}<p>This list is empty.</p>{{end}}
+{{end}}

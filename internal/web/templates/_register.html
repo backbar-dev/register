@@ -1,0 +1,125 @@
+{{define "kit-return"}}
+{{if .Data.FromKit}}<p><a class="button button--quiet" href="https://southbay.backbar.run/handbook/booking-club-boats/" rel="noreferrer">Back to the gear checklist</a></p>{{end}}
+{{end}}
+
+{{define "register-links"}}
+<nav aria-label="Equipment Log pages" class="register-subnav">
+  <a href="/loans">{{if .Identity.HasRole .Site.AdminRole}}Loans{{else}}My loans{{end}}</a>
+  <a href="/faults">Damage reports</a>
+  <a href="/categories">Categories</a>
+  <a href="/locations">Locations</a>
+</nav>
+{{end}}
+
+{{define "page-links"}}
+{{if or .Prev .Next}}
+<nav aria-label="Result pages" class="actions">
+  {{if .Prev}}<a class="button button--quiet" href="{{.Prev}}">Previous page</a>{{end}}
+  {{if .Next}}<a class="button button--quiet" href="{{.Next}}">Next page</a>{{end}}
+</nav>
+{{end}}
+{{end}}
+
+{{define "status"}}
+<span class="register-status" data-state="{{.}}">{{.}}</span>
+{{end}}
+
+{{define "field"}}
+<div class="register-field">
+  <label for="{{.Name}}">{{.Label}}</label>
+  {{if .Error}}<div id="{{.Name}}-error" class="field-error" role="alert">{{.Error}}</div>{{end}}
+  {{if eq .Type "textarea"}}
+  <textarea id="{{.Name}}" name="{{.Name}}"{{if .Error}} aria-invalid="true" aria-describedby="{{.Name}}-error" autofocus{{end}} rows="4"{{if .Limit}} maxlength="{{.Limit}}"{{end}}{{if .Required}} required{{end}}>{{.Value}}</textarea>
+  {{else if eq .Type "select"}}
+  {{$value := .Value}}
+  <select id="{{.Name}}" name="{{.Name}}"{{if .Error}} aria-invalid="true" aria-describedby="{{.Name}}-error" autofocus{{end}}{{if .Required}} required{{end}}>
+    {{if .Required}}<option value="">Choose an option</option>{{end}}
+    {{range .Options}}<option value="{{.ID}}"{{if eq .ID $value}} selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+  {{else}}
+  <input id="{{.Name}}" name="{{.Name}}"{{if .Error}} aria-invalid="true" aria-describedby="{{.Name}}-error" autofocus{{end}} type="{{.Type}}" value="{{.Value}}"{{if .Limit}} maxlength="{{.Limit}}"{{end}}{{if .Required}} required{{end}}>
+  {{end}}
+</div>
+{{end}}
+
+{{define "damage-error"}}<p class="register-error" role="alert">{{.Data}}</p>{{end}}
+
+{{define "damage-match"}}{{template "matching-report" .Data}}{{end}}
+{{define "matching-report"}}
+  <p role="status"><a href="/faults/{{.DamageMatch}}{{if .FromKit}}?via=kit{{end}}">View your matching report</a></p>
+  <label class="check"><input type="checkbox" name="repeat_of" value="{{.DamageMatch}}"> This is a separate incident</label>
+{{end}}
+
+{{define "record-form"}}
+{{if and .Help (not .DamageReport)}}<p>{{.Help}}</p>{{end}}
+{{if and .Error (not .DamageMatch)}}<p class="register-error" role="alert">{{.Error}}</p>{{end}}
+<form class="register-form" method="post" action="{{.Action}}"{{if .DamageReport}}
+      hx-post="{{.Action}}"{{if .PhotoLimit}} hx-encoding="multipart/form-data"{{end}} hx-target="#damage-error" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"{{end}}{{if .PhotoLimit}} enctype="multipart/form-data"{{end}}>{{template "demo-generation"}}
+  {{if .FromKit}}<input type="hidden" name="via" value="kit">{{end}}
+  {{if .LoanRevision}}<input type="hidden" name="loan_revision" value="{{.LoanRevision}}">{{end}}
+  {{if .InspectionCheck}}<input type="hidden" name="inspection_check" value="check">{{end}}
+  {{if and .InspectionCheck (ne .InspectionCheck "check")}}
+  <a href="/admin/inspections/{{.InspectionCheck}}" target="_blank" rel="noopener">Review the saved record in a new tab</a>
+  {{end}}
+  {{range .Fields}}{{template "field" .}}{{end}}
+  {{if .PhotoLimit}}<div class="register-field" x-data="registerPhoto">
+    <div class="photo-heading">
+      <label for="photo">Photo{{if not .ReattachPhoto}} (optional){{end}}</label>
+      {{if not .ReattachPhoto}}<button type="button" data-remove-photo disabled aria-label="Remove photo">Remove</button>{{end}}
+    </div>
+    {{if .ReattachPhoto}}
+    <input type="hidden" name="photo_again" value="1">
+    <p id="photo-again">The photo was not kept. Choose your photo again or continue without it.</p>
+    {{end}}
+    <input type="file" id="photo" name="photo" data-limit="{{.PhotoLimit}}" accept="image/jpeg,image/png" aria-describedby="{{if .ReattachPhoto}}photo-again {{end}}photo-help">
+    {{if .ReattachPhoto}}<label class="check"><input type="checkbox" name="omit_photo" value="1"> Continue without a photo</label>{{end}}
+    <p id="photo-help" role="status">Use a standard JPEG or an 8-bit PNG up to 48 KB and 1,200 pixels on each side.</p>
+  </div>{{end}}
+  {{if and .InspectionCheck (ne .InspectionCheck "check")}}
+  <label><input type="checkbox" name="repeat_of" value="{{.InspectionCheck}}" required> I want to save a separate record.</label>
+  {{end}}
+  {{if .DamageReport}}
+  <div class="report-feedback">
+    <div id="damage-error">{{if .DamageMatch}}{{template "matching-report" .}}{{end}}</div>
+    <p class="hint">{{.Help}}</p>
+  </div>
+  {{end}}
+  <div class="actions">
+    {{if .LoanConflict}}
+    <button type="submit" class="button" name="action" value="review">Check again</button>
+    {{else}}
+    <button type="submit" class="button button--primary" name="action" value="save">{{.Button}}</button>
+    {{end}}
+    {{if .InDialog}}<button type="button" class="button button--quiet" x-on:click="closeReport">Back to equipment</button>
+    {{else}}<a class="button button--quiet" href="{{.Back}}">Cancel</a>{{end}}
+  </div>
+  {{if .LoanAlternatives}}
+  <section aria-labelledby="other-equipment">
+    <h2 id="other-equipment">Available alternatives</h2>
+    <p>Choose an item to review with these loan details. You can check the notes before you save.</p>
+    {{range .LoanAlternatives}}
+    <p class="register-wrap"><strong>{{.Name}}</strong> · {{.Location}} · {{.Condition}}<br>
+      <button type="submit" class="button" name="action" value="review" formaction="/admin/loans/{{.ID}}/record">Review {{.Code}}</button>
+    </p>
+    {{end}}
+  </section>
+  {{end}}
+</form>
+{{end}}
+
+{{define "latest-damage"}}
+{{range .Data.Rows}}
+  <p><strong>Damage reported · {{date .CreatedAt}}</strong></p>
+  <p class="register-excerpt">{{.Details}}</p>
+  {{if .LaterWork}}
+  <p>Later work was recorded on {{date .Asset.LastWork}}. Check whether it addressed this damage.</p>
+  {{else}}
+  <p><strong>Check this item before lending it.</strong> There is no later inspection or maintenance on record.</p>
+  {{end}}
+  <p><a href="/faults/{{.ID}}" target="_blank" rel="noopener">Open the latest report in a new tab</a></p>
+{{else}}
+  <p>No damage reports are visible for this item.</p>
+{{end}}
+{{end}}
+
+{{define "demo-generation"}}{{with demoGeneration}}<input type="hidden" name="demo_generation" value="{{.}}">{{end}}{{end}}

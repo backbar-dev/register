@@ -1,0 +1,23 @@
+{{define "content"}}
+{{template "register-links" .}}
+<header class="page-head"><h1>Damage reports</h1></header>
+{{if .Data.Selected.ID}}
+<p>{{.Data.Selected.Name}} · {{.Data.Selected.Code}}</p>
+{{template "latest-damage" .}}
+<p><a href="/faults">All damage reports</a></p>
+{{else if .Data.Rows}}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Damage reports">
+  <table class="register-table register-results fault-results" role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th><th role="columnheader" scope="col">Report</th><th role="columnheader" scope="col">Reported</th></tr></thead>
+    <tbody role="rowgroup">
+    {{range .Data.Rows}}<tr role="row">
+      <th role="rowheader" scope="row"><a aria-label="{{.Asset.Name}} {{printf "%.80s" .Details}}" href="/faults/{{.ID}}">{{.Asset.Name}}</a><br><code>{{.Asset.Code}}</code></th>
+      <td role="cell" class="register-excerpt"><span aria-hidden="true">Report</span>{{.Details}}</td>
+      <td role="cell"><span aria-hidden="true">Reported</span>{{date .CreatedAt}}</td>
+    </tr>{{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}<p>There are no damage reports to show. Find the equipment in the catalogue to report damage.</p>{{end}}
+{{template "page-links" .Data.Paging}}
+{{end}}

@@ -1,0 +1,473 @@
+package web
+
+import (
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/ownership"
+
+	"github.com/backbar-dev/register/internal/store"
+)
+
+type catalogueView struct {
+	FromKit                           bool
+	Assets                            []store.Asset
+	Categories, Locations             []store.Lookup
+	Query, Category, Location, Status string
+	Total                             int
+	Paging                            paging
+	Search                            string
+}
+
+// Keep a fixed return to the packing checklist, never a visitor-supplied URL.
+func (s *Server) fromKit(r *http.Request) bool {
+	if !s.site.ClubVisit {
+		return false
+	}
+	id, ok := gateway.From(r.Context())
+	if !ok || id.HasRole(s.site.AdminRole) {
+		return false
+	}
+	if r.Method == http.MethodPost {
+		return posted(r, "via") == "kit"
+	}
+	return r.URL.Query().Get("via") == "kit"
+}
+
+func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) {
+	if s.store.DemoGeneration() != "" && r.URL.Query().Get("visit") == "ended" {
+		s.demoVisitEnded(w, r, http.StatusOK)
+		return
+	}
+	c, ok := s.loadCatalogue(w, r)
+	if !ok {
+		return
+	}
+	// The search box can contain an edit that has not been submitted yet.
+	// Keep the text on screen and give the result a normal, reusable URL.
+	if r.URL.Query().Get("clear") == "filters" {
+		target := "/assets"
+		values := url.Values{}
+		if q := boundedQuery(r, "q"); q != "" {
+			values.Set("q", q)
+		}
+		if s.fromKit(r) {
+			values.Set("via", "kit")
+		}
+		if len(values) > 0 {
+			target += "?" + values.Encode()
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
+	v := catalogueResults(r, c)
+	v.FromKit = s.fromKit(r)
+	s.render(w, r, http.StatusOK, "catalogue.html", "Equipment catalogue", v)
+}
+
+// Preserve the ordinary search first. If it misses, look for complete
+// references in the supplied text using the same filtered catalogue.
+func catalogueResults(r *http.Request, c store.Catalogue) catalogueView {
+	v := catalogueView{Categories: c.Categories, Locations: c.Locations, Query: boundedQuery(r, "q"),
+		Category: boundedQuery(r, "category"), Location: boundedQuery(r, "location"), Status: boundedQuery(r, "status")}
+	page := pageNumber(r)
+	v.Search = resultQuery(r, page)
+	start := (page - 1) * store.PageSize
+	needle := strings.ToLower(v.Query)
+	collect := func(matches func(store.Asset) bool) {
+		for _, a := range c.Assets {
+			if v.Category != "" && a.CategoryID != v.Category ||
+				v.Location != "" && a.LocationID != v.Location ||
+				v.Status != "" && a.Status() != v.Status ||
+				!matches(a) {
+				continue
+			}
+			if v.Total >= start && len(v.Assets) < store.PageSize {
+				v.Assets = append(v.Assets, a)
+			}
+			v.Total++
+		}
+	}
+	collect(func(a store.Asset) bool {
+		return needle == "" || strings.Contains(strings.ToLower(a.Code+" "+a.Name+" "+a.Category+" "+a.Location), needle)
+	})
+	if v.Total == 0 && needle != "" {
+		text := referenceWords(needle)
+		collect(func(a store.Asset) bool { return a.Code != "" && strings.Contains(text, referenceWords(a.Code)) })
+		// A filtered or unknown club code must not lead to a different named item.
+		if !strings.Contains(text, " sbsc-") {
+			collect(func(a store.Asset) bool {
+				name := referenceWords(a.Name)
+				return strings.Contains(strings.TrimSpace(name), " ") && strings.Contains(text, name)
+			})
+		}
+	}
+	v.Paging = pageLinks(r, page, start+store.PageSize < v.Total)
+	return v
+}
+
+func referenceWords(s string) string {
+	words := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '-' && r != '_'
+	})
+	return " " + strings.Join(words, " ") + " "
+}
+
+func (v catalogueView) DetailURL(id string) string {
+	// A direct visit from a printed label has no result row to return to.
+	if v.Search == "" {
+		return assetPath(id) + withOrigin("", id)
+	}
+	return assetPath(id) + v.Search
+}
+
+// Keep all Catalogue links on a detail page in sync, including the mobile tab.
+func (v view) CatalogueURL() string {
+	if detail, ok := v.Data.(assetView); ok {
+		if detail.ReturnID != "" {
+			return "/assets" + detail.Search + "#item-" + detail.ReturnID
+		}
+		return "/assets" + detail.Search
+	}
+	return "/assets"
+}
+
+type assetView struct {
+	FromKit      bool
+	Alternatives []store.Asset
+	Search       string
+	ReturnID     string
+	Asset        store.Asset
+	Error        string
+}
+
+func withOrigin(search, id string) string {
+	if id == "" {
+		return search
+	}
+	if search == "" {
+		return "?from=" + url.QueryEscape(id)
+	}
+	return search + "&from=" + url.QueryEscape(id)
+}
+
+func (v assetView) AlternativeURL(id string) string {
+	return assetPath(id) + withOrigin(v.Search, v.ReturnID)
+}
+
+// BookingURL carries only immutable seeded dinghies to Bookings. It
+// deliberately excludes other equipment and locally added IDs.
+func (v assetView) BookingURL() string {
+	a := v.Asset
+	if !a.Baseline || a.CategoryID != "dinghy" || a.Status() != "Available" {
+		return ""
+	}
+	return "https://bookings.demo.backbar.run/bookings?dinghy=" + url.QueryEscape(a.ID)
+}
+
+// Carry the list position through the standalone form's Cancel link.
+// The dialog and both forms keep the original write target.
+func (v assetView) ReportURL(action string) string {
+	if v.Search != "" && v.ReturnID == v.Asset.ID {
+		return action + v.Search
+	}
+	return action + withOrigin(v.Search, v.ReturnID)
+}
+
+// Use the same form and limits as the standalone page.
+func (v assetView) DamageForm(site Site) formView {
+	f := site.faultForm(v.Asset, v.FromKit, "")
+	f.InDialog = true
+	return f
+}
+
+func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
+	if a, items, ok := s.assetCatalogue(w, r); ok {
+		v := assetView{Asset: a, Search: resultQuery(r, pageNumber(r)), FromKit: s.fromKit(r)}
+		if v.FromKit {
+			// A member may need a replacement before a reported fault is assessed.
+			v.Alternatives = otherAvailable(a, items)
+		} else {
+			v.Alternatives = alternatives(a, items)
+		}
+		// An available alternative may be outside the original filters.
+		// Link back to the row the member opened, while it is still on that page.
+		from := boundedQuery(r, "from")
+		if from == "" && v.Search != "" {
+			from = a.ID
+		}
+		if from != "" {
+			for _, row := range catalogueResults(r, store.Catalogue{Assets: items}).Assets {
+				if row.ID == from {
+					v.ReturnID = row.ID
+					break
+				}
+			}
+		}
+		s.render(w, r, http.StatusOK, "asset.html", a.Name, v)
+	}
+}
+
+// The club numbers sets of like equipment. Category alone would mix
+// radios with buoyancy aids and single-handed with two-person dinghies.
+func equipmentSeries(a store.Asset) string {
+	name := strings.TrimRight(a.Name, "0123456789")
+	if len(name) == len(a.Name) || !strings.HasSuffix(name, " ") {
+		return ""
+	}
+	series := strings.TrimSpace(name)
+	if strings.EqualFold(series, "Buoyancy aid") {
+		// Only the club seed has a known size convention.
+		if !a.Baseline {
+			return ""
+		}
+		size, _, _ := strings.Cut(a.Notes, ".")
+		switch size {
+		case "Small", "Medium", "Large", "Extra large":
+			return series + " · " + size
+		default:
+			return ""
+		}
+	}
+	return series
+}
+
+// Reuse the catalogue snapshot in code order, preferring the same location.
+func alternatives(a store.Asset, items []store.Asset) []store.Asset {
+	if a.Status() == "Available" {
+		return nil
+	}
+	return otherAvailable(a, items)
+}
+
+func otherAvailable(a store.Asset, items []store.Asset) []store.Asset {
+	series := equipmentSeries(a)
+	if series == "" {
+		return nil
+	}
+	var matches []store.Asset
+	for _, near := range []bool{true, false} {
+		for _, item := range items {
+			if item.ID == a.ID || item.CategoryID != a.CategoryID || item.Status() != "Available" {
+				continue
+			}
+			sameLocation := item.LocationID == a.LocationID
+			if sameLocation != near || equipmentSeries(item) != series {
+				continue
+			}
+			matches = append(matches, item)
+			if len(matches) == 3 {
+				return matches
+			}
+		}
+	}
+	return matches
+}
+
+func (s *Server) assetRegistration(c store.Catalogue) formView {
+	return formView{Heading: "Add equipment", Action: "/admin/assets/register", Button: "Add equipment",
+		Back: "/admin", PhotoLimit: s.site.photoLimit(), Fields: []field{
+			formField("code", "Asset identifier", "text", 18, true),
+			formField("name", "Equipment name", "text", 100, true),
+			selectField("category", "Category", c.Categories),
+			selectField("location", "Location", c.Locations),
+			selectField("condition", "Condition", conditions),
+			formField("notes", "Equipment notes", "textarea", 600, false),
+		},
+		Help: "Use the club’s identifier format, for example SBSC-DGY-015. Equipment notes are visible to members in this workspace.",
+	}
+}
+
+func (s *Server) registerForm(w http.ResponseWriter, r *http.Request) {
+	if c, ok := s.loadCatalogue(w, r); ok {
+		s.showForm(w, r, s.assetRegistration(c), nil)
+	}
+}
+
+func (s *Server) registerAsset(w http.ResponseWriter, r *http.Request) {
+	g, ok := s.create(w, r, "assets")
+	if !ok {
+		return
+	}
+	c, ok := s.loadCatalogue(w, r)
+	if !ok {
+		return
+	}
+	a := store.Asset{Code: posted(r, "code"), Name: posted(r, "name"), CategoryID: posted(r, "category"),
+		LocationID: posted(r, "location"), Condition: posted(r, "condition"), Notes: posted(r, "notes")}
+	photo, err := s.submittedPhoto(r)
+	if err != nil {
+		s.showForm(w, r, s.assetRegistration(c), err)
+		return
+	}
+	id, err := s.store.RegisterAsset(r.Context(), g, c, a, photo)
+	if err != nil {
+		s.showForm(w, r, s.assetRegistration(c), err)
+		return
+	}
+	http.Redirect(w, r, assetPath(id), http.StatusSeeOther)
+}
+
+func (s *Server) retireAsset(w http.ResponseWriter, r *http.Request) {
+	a, items, ok := s.assetCatalogue(w, r)
+	if !ok {
+		return
+	}
+	var g ownership.Grant
+	if a.Baseline {
+		g, ok = s.create(w, r, "assets")
+	} else {
+		g, ok = s.check(w, r, "assets", ownership.Edit)
+	}
+	if !ok {
+		return
+	}
+	if err := s.store.RetireAsset(r.Context(), g, a); err != nil {
+		if message, ok := err.(store.Sentence); ok {
+			s.render(w, r, http.StatusUnprocessableEntity, "asset.html", a.Name, assetView{Asset: a, Alternatives: alternatives(a, items), Error: message.Error()})
+		} else {
+			s.refuse(w, r, err)
+		}
+		return
+	}
+	http.Redirect(w, r, assetPath(a.ID), http.StatusSeeOther)
+}
+
+type lookupView struct {
+	Title, Path, Singular, Error, EditID, Typed string
+	List                                        []store.Lookup
+	Manage                                      bool
+}
+
+func lookupSettings(c store.Catalogue, kind store.LookupKind, manage bool) lookupView {
+	v := lookupView{Title: "Categories", Path: "/categories", Singular: "category", List: c.Categories}
+	if kind == store.Location {
+		v = lookupView{Title: "Locations", Path: "/locations", Singular: "location", List: c.Locations}
+	}
+	v.Manage = manage
+	if manage {
+		v.Path = "/admin" + v.Path
+	}
+	return v
+}
+
+func (s *Server) showLookups(w http.ResponseWriter, r *http.Request, kind store.LookupKind, manage bool) {
+	if c, ok := s.loadCatalogue(w, r); ok {
+		v := lookupSettings(c, kind, manage)
+		s.render(w, r, http.StatusOK, "lookups.html", v.Title, v)
+	}
+}
+
+func (s *Server) categories(w http.ResponseWriter, r *http.Request) {
+	s.showLookups(w, r, store.Category, false)
+}
+func (s *Server) locations(w http.ResponseWriter, r *http.Request) {
+	s.showLookups(w, r, store.Location, false)
+}
+func (s *Server) manageCategories(w http.ResponseWriter, r *http.Request) {
+	s.showLookups(w, r, store.Category, true)
+}
+func (s *Server) manageLocations(w http.ResponseWriter, r *http.Request) {
+	s.showLookups(w, r, store.Location, true)
+}
+func (s *Server) addCategory(w http.ResponseWriter, r *http.Request) {
+	s.saveLookup(w, r, store.Category)
+}
+func (s *Server) editCategory(w http.ResponseWriter, r *http.Request) {
+	s.saveLookup(w, r, store.Category)
+}
+func (s *Server) addLocation(w http.ResponseWriter, r *http.Request) {
+	s.saveLookup(w, r, store.Location)
+}
+func (s *Server) editLocation(w http.ResponseWriter, r *http.Request) {
+	s.saveLookup(w, r, store.Location)
+}
+
+func (s *Server) saveLookup(w http.ResponseWriter, r *http.Request, kind store.LookupKind) {
+	c, ok := s.loadCatalogue(w, r)
+	if !ok {
+		return
+	}
+	v := lookupSettings(c, kind, true)
+	item := store.Lookup{}
+	id := r.PathValue("id")
+	if id != "" {
+		for _, entry := range v.List {
+			if entry.ID == id {
+				item = entry
+				break
+			}
+		}
+		if item.ID == "" {
+			s.notFound(w, r)
+			return
+		}
+	}
+	var g ownership.Grant
+	if item.ID == "" || item.Baseline {
+		g, ok = s.create(w, r, string(kind))
+	} else {
+		g, ok = s.check(w, r, string(kind), ownership.Edit)
+	}
+	if !ok {
+		return
+	}
+	name := posted(r, "name")
+	if err := s.store.SaveLookup(r.Context(), kind, g, item, v.List, name); err != nil {
+		if message, ok := err.(store.Sentence); ok {
+			v.Error, v.EditID, v.Typed = message.Error(), id, name
+			s.render(w, r, http.StatusUnprocessableEntity, "lookups.html", v.Title, v)
+		} else {
+			s.refuse(w, r, err)
+		}
+		return
+	}
+	http.Redirect(w, r, v.Path, http.StatusSeeOther)
+}
+
+func (s *Server) assetPhoto(w http.ResponseWriter, r *http.Request) {
+	g, ok := s.check(w, r, "assets", ownership.Read)
+	if !ok {
+		return
+	}
+	photo, err := s.store.AssetPhoto(r.Context(), g)
+	if err != nil {
+		s.refuse(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Length", strconv.Itoa(len(photo)))
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(photo)
+}
+
+// boatDrawing identifies the workshop illustration, not the condition or capacity
+// of an individual item. A new dinghy has no recorded crew size.
+func boatDrawing(a store.Asset) string {
+	switch a.CategoryID {
+	case "shore":
+		if a.Baseline {
+			switch a.Code {
+			case "SBSC-TRL-001", "SBSC-TRL-002", "SBSC-TRL-003":
+				return "trolley"
+			}
+		}
+	case "keelboat", "rescue":
+		return a.CategoryID
+	case "dinghy":
+		if a.Baseline {
+			switch a.Code {
+			case "SBSC-DGY-001", "SBSC-DGY-002", "SBSC-DGY-003", "SBSC-DGY-004", "SBSC-DGY-005", "SBSC-DGY-006":
+				return "single"
+			case "SBSC-DGY-011", "SBSC-DGY-012", "SBSC-DGY-013", "SBSC-DGY-014":
+				return "double"
+			}
+		}
+		return "dinghy"
+	}
+	return ""
+}

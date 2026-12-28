@@ -1,0 +1,12 @@
+{{define "content"}}
+<div class="page-head page-head--error">
+  <div>
+    <h1>The club demo has restarted</h1>
+    <p class="lede" role="alert">Your change was not saved. Find the equipment again in the new catalogue before making a change.</p>
+    <p class="actions">
+      <a class="button button--primary" href="/assets">Find equipment{{template "icon-arrow"}}</a>
+      {{if .Identity.HasRole .Site.AdminRole}}<a href="/admin">Administration</a>{{end}}
+    </p>
+  </div>
+</div>
+{{end}}

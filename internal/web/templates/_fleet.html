@@ -1,0 +1,87 @@
+{{/* Drydock workshop plates. Shapes inherit the pack's ink, paper and ochre.
+     These are category drawings, never supplied photographs. */}}
+{{define "fleet-drawings"}}
+<svg class="fleet-defs" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="water" fill="none" stroke-width="1.6">
+      <path d="M9 98h19m6 0h31m8 0h72m-110 6h18m7 0h44m6 0h17"/>
+    </g>
+    <g id="dinghy">
+      <path d="M20 79Q90 87 143 74l-16 16Q89 99 29 91Z" fill="var(--brand-surface)"/>
+      <path d="M25 85q68 10 110-4l-8 9Q89 99 29 91Z" fill="var(--brand-highlight)"/>
+      <path d="M22 82h-8v11m66-11V8M22 75l58 3M71 82v-5" fill="none"/>
+      <path d="M76 13Q62 29 26 70l50 4Z" fill="var(--brand-surface)"/>
+      <path d="M76 13 57 37l19-4Z" fill="var(--brand-highlight)"/>
+      <path d="m46 49 30-2M36 60l40 1" stroke-width="1.5"/>
+      <path d="M80 8l17 4-17 5Z" fill="var(--brand-highlight)"/>
+    </g>
+    <g id="single"><use href="#dinghy"/><path d="M81 19 137 75" stroke-width="1.5"/></g>
+    <g id="double">
+      <use href="#dinghy"/>
+      <path d="m85 23 49 48-46-2Q94 49 85 23Z" fill="var(--brand-surface)"/>
+      <path d="m88 51 22-3m-23 14 33-3" stroke-width="1.5"/>
+      <path d="m118 70 16 1-13-13Z" fill="var(--brand-highlight)"/>
+    </g>
+    <g id="keelboat">
+      <path d="M76 80V5m0 1L18 75m59-63 68 61" fill="none" stroke-width="1.7"/>
+      <path d="M72 10V58L25 64Q54 41 72 10Zm9 6 56 50-49-7Q96 44 81 16Z" fill="var(--brand-surface)"/>
+      <path d="M72 10v18l-17 4ZM110 42l27 24-16-2Z" fill="var(--brand-highlight)"/>
+      <path d="m46 43 26-4m-36 15 36-4m18-7 19 1" stroke-width="1.4"/>
+      <path d="M34 76 51 66h32l18 10m-78 0V66m99 10v-7" fill="var(--brand-surface)"/>
+      <path d="M53 71h9m6 0h12" stroke-width="3.5"/>
+      <path d="M13 75q70 8 136-3l-21 18q-36 9-101 2Z" fill="var(--brand-surface)"/>
+      <path d="M22 86q65 8 116-5l-10 9q-36 9-101 2Z" fill="var(--brand-highlight)"/>
+      <path d="M76 6h19l-19 6Z" fill="var(--brand-highlight)"/>
+    </g>
+    <g id="rescue">
+      <path d="m24 83-7 11m13-19L24 60H8l3 16Z" fill="var(--brand-highlight)"/>
+      <path d="M36 74V45q0-7 7-7h10q6 0 6 6v29m-16 0V46h9v27" fill="none"/>
+      <path d="M48 37V23m-7 12h14" fill="none"/>
+      <path d="M47 23h17l-16 7Z" fill="var(--brand-highlight)"/>
+      <path d="M68 72 76 45h15l11 26" fill="var(--brand-surface)"/>
+      <path d="M72 57h24l-5-12H76Z" fill="var(--brand-surface-2)"/>
+      <path d="M34 79h109l-23 14H48Z" fill="var(--brand-surface)"/>
+      <path d="M34 69h74q10 0 29-11c9-5 17 8 9 15q-18 12-35 12H34a8 8 0 0 1 0-16Z" fill="var(--brand-highlight)"/>
+      <path d="M48 69v16m37-16v16m31-17 4 16m13-23 7 15" fill="none"/>
+      <path d="M54 76h24m13 0h17" stroke="var(--brand-on-highlight)" stroke-width="3"/>
+    </g>
+    <g id="trolley" transform="translate(0 20) scale(.33333)" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+      <g fill="var(--brand-surface)" transform="translate(280 74) rotate(14)">
+        <rect x="-26" y="-33" width="55" height="66" rx="24"/>
+        <ellipse cx="6" rx="24" ry="33"/><ellipse cx="6" rx="12" ry="17"/>
+      </g>
+      <g fill="var(--brand-surface)">
+        <path d="M273 64l125 56v10L273 74z"/>
+        <path d="M83 151 289 68l9 7-211 84zm0 0 303-39 4 9-302 38z"/>
+        <path d="M50 157 337 87l8 7-288 72z"/>
+        <path d="m57 166 288-72v7L57 173z"/>
+        <path d="m118 143 13 8m95-37 11 8M183 104l65 37m-72-32 63 36"/>
+        <path d="M47 142q-7-4-11 1t2 9l37 21q8 4 11-2t-3-9z"/>
+        <path d="M163 127v-16l-25-22 5-5 26 20 33 4v9l-30-3v11zM335 87V75l-53-42 5-5 55 39 64 13v8l-62-11v17z"/>
+        <path d="m328 82-36-13 2-6 38 10m20 9 33 26-6 4-35-25"/>
+      </g>
+      <g fill="var(--brand-highlight)">
+        <path d="m238 41 85-22 9 7v7l-84 22-10-7zm115 45 80-21 9 7v7l-80 21-9-6z"/>
+        <path d="m238 41 10 7 84-22m21 60 9 7 80-21M248 48v7m114 38v7"/>
+        <path d="m123 85 35-9 8 6v6l-35 9-8-5zm58 26 35-9 8 6v6l-35 9-8-5z"/>
+      </g>
+      <g fill="var(--brand-surface)" transform="translate(390 125) rotate(14)">
+        <rect x="-32" y="-39" width="64" height="78" rx="28"/>
+        <ellipse cx="7" rx="27" ry="39"/>
+        <ellipse fill="var(--brand-edge)" cx="7" rx="19" ry="28"/>
+        <ellipse cx="7" rx="11" ry="16"/>
+        <ellipse cx="7" rx="4" ry="6"/>
+        <path d="M-5-37h-12m5 9h-12m6 11h-11m7 12h-9m11 14h-11m15 13h-10m18 10h-10"/>
+      </g>
+      <path d="M34 197 451 91M287 173l34 17m-29-28 55 27" fill="none" stroke-width="1.2" stroke-dasharray="3 6" opacity=".5"/>
+    </g>
+  </defs>
+</svg>
+{{end}}
+
+{{define "boat-drawing"}}
+{{$shape := boatDrawing .}}
+{{if $shape}}<svg class="boat-drawing" viewBox="0 0 160 110" width="96" height="66" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <use href="#{{$shape}}"/>{{if ne $shape "trolley"}}<use href="#water"/>{{end}}
+</svg>{{end}}
+{{end}}

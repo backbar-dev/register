@@ -1,0 +1,15 @@
+{{define "content"}}
+<header class="page-head">
+  <div>
+    {{if .Data.AssetCode}}<p class="register-wrap"><code>{{.Data.AssetCode}}</code> · {{.Data.AssetName}}</p>{{end}}
+    <h1>{{.Data.Heading}}</h1>
+  </div>
+</header>
+{{if and .Data.LoanAssetID (not .Data.LoanConflict)}}
+<section aria-label="Damage reports" id="loan-reports" aria-live="polite"
+         hx-get="/faults?equipment={{.Data.LoanAssetID}}" hx-trigger="load">
+  <p><a href="/faults?equipment={{.Data.LoanAssetID}}" target="_blank" rel="noopener">Check damage reports in a new tab</a> before lending this item.</p>
+</section>
+{{end}}
+{{template "record-form" .Data}}
+{{end}}

@@ -1,0 +1,14 @@
+{{define "content"}}
+<header class="page-head register-screen-only"><h1>Print asset label</h1></header>
+<div class="register-label register-wrap">
+  <p class="register-club">{{.Site.Organisation}}</p>
+  <img src="/admin/assets/{{.Data.ID}}/qr" width="245" height="245" alt="QR code that opens this equipment in the catalogue">
+  <p><code>{{.Data.Code}}</code></p>
+  <p>{{.Data.Name}}</p>
+</div>
+<div class="register-screen-only actions">
+  <button type="button" class="button button--primary" id="print-asset">Print label</button>
+  <a class="button button--quiet" href="/assets/{{.Data.ID}}">Back to equipment</a>
+</div>
+<p class="register-screen-only">{{if .Site.ClubVisit}}Scan the QR code to open this equipment record.{{else}}The QR code opens the equipment page and requires the usual sign-in.{{end}} You can also print from your browser’s menu.</p>
+{{end}}
