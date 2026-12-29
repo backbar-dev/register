@@ -63,6 +63,7 @@ def sign_in(page, identity):
     page.fill("input[name=email]", email)
     page.fill("input[name=roles]", roles)
     page.click("form button")
+    page.wait_for_url(BASE + "/")
 
 
 def watch_page(page, seen):
@@ -114,11 +115,12 @@ def main():
                 page = ctx.new_page()
                 if identity:
                     sign_in(page, identity)
-                    page.wait_for_load_state("networkidle")
                 seen = []
                 watch_page(page, seen)
                 resp = page.goto(BASE + path)
-                page.wait_for_load_state("networkidle")
+                # The loan form replaces its fallback link with the latest damage report.
+                page.locator('#loan-reports a[href^="/faults?equipment="]').wait_for(state="detached")
+                page.evaluate("document.fonts.ready")
                 want = REFUSED.get((path, identity), 200)
                 if resp is None or resp.status != want:
                     seen.append(f"status {resp.status if resp else 'none'}")
@@ -157,7 +159,7 @@ def check_wide_table(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 900})
     page = ctx.new_page()
     page.goto(BASE + "/elements")
-    page.wait_for_load_state("networkidle")
+    page.evaluate("document.fonts.ready")
     widened = page.evaluate(
         """() => {
             const table = document.querySelector('.table-wrap table');
@@ -210,7 +212,6 @@ def check_member_journey(browser):
     try:
         page = ctx.new_page()
         sign_in(page, MEMBER)
-        page.wait_for_load_state("networkidle")
         watch_page(page, problems)
 
         page.goto(BASE + "/assets")
@@ -277,7 +278,6 @@ def check_member_journey(browser):
                 problems.append(
                     f"expected a landscape receipt photo up to {PHOTO_MAX_DIMENSION}px per side, got {width}×{height}"
                 )
-            page.wait_for_load_state("networkidle")
     finally:
         ctx.close()
     return [f"Member journey: {problem}" for problem in problems]
