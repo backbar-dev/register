@@ -254,6 +254,7 @@ func main() {
 		fatal(err)
 	}
 	lc.OnActive("jobs", queue.Run)
+	lc.Check("signed-in page", srv.Routes().ReadyPage("/assets"))
 	lc.Started()
 	if err := serve.RunWith(ctx, serve.Options{
 		Addr:          cfg.ListenAddr,
