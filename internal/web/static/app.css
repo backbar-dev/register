@@ -1208,6 +1208,19 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 .reservation-facts dt { color: var(--brand-muted); font-weight: 650; }
 .reservation-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .reservation-action { grid-column: 1 / -1; margin: 0; }
+.reservation-action > .status {
+  min-block-size: var(--control-h, 2.75rem);
+  white-space: normal;
+  margin: 0;
+  align-items: center;
+}
+.reservation-action > summary {
+  cursor: pointer;
+  min-block-size: 2.75rem;
+  padding-block: .65rem;
+  color: var(--brand-link);
+  font-weight: 650;
+}
 .reservation-change { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; }
 .reservation-change a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 :is(.dock-item,.catalogue-results) [data-state="Reserved"] {

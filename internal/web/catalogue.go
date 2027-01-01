@@ -306,6 +306,10 @@ func alternatives(a store.Asset, items []store.Asset) []store.Asset {
 }
 
 func otherAvailable(a store.Asset, items []store.Asset) []store.Asset {
+	return matchingEquipment(a, items, store.Asset.AvailableForLoan)
+}
+
+func matchingEquipment(a store.Asset, items []store.Asset, available func(store.Asset) bool) []store.Asset {
 	series := equipmentSeries(a)
 	if series == "" {
 		return nil
@@ -313,7 +317,7 @@ func otherAvailable(a store.Asset, items []store.Asset) []store.Asset {
 	var matches []store.Asset
 	for _, near := range []bool{true, false} {
 		for _, item := range items {
-			if item.ID == a.ID || item.CategoryID != a.CategoryID || !item.AvailableForLoan() {
+			if item.ID == a.ID || item.CategoryID != a.CategoryID || !available(item) {
 				continue
 			}
 			sameLocation := item.LocationID == a.LocationID

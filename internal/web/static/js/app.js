@@ -109,14 +109,14 @@ if (document.getElementById("reservation-panel")) {
   // Never replace the list with a sign-in page or an error document.
   document.addEventListener("htmx:beforeSwap", event => {
     const { target, xhr } = event.detail;
-    if (target.id === "reservation-panel" && xhr.getResponseHeader("HX-Replace-Url") !== "/reservations") {
+    if (target.id === "reservation-panel" && xhr.getResponseHeader("HX-Retarget") !== "#reservation-panel") {
       event.preventDefault();
     }
   });
-  // A lost reply can follow a successful cancellation. Offer a fresh read.
+  // A lost reply can follow a successful write. Offer a fresh read.
   document.addEventListener("htmx:afterRequest", ({ detail }) => {
     const form = detail.elt;
-    if (detail.successful || !form?.matches?.("form.reservation-cancel")) return;
+    if (detail.successful || !form?.matches?.("form.reservation-action, form.reservation-cancel")) return;
     form.querySelector('[role="alert"]').hidden = false;
   });
   document.addEventListener("htmx:afterSettle", ({ target }) => {

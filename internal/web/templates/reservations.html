@@ -5,7 +5,7 @@
   <header class="reservation-heading">
     <div class="reservation-heading-copy">
       <p class="reservation-kicker">South Bay Sailing Club</p>
-      <h1>{{if $v.Review}}Reserve a dinghy{{else}}Dinghy reservations{{end}}</h1>
+      <h1>Dinghy reservations</h1>
     </div>
     {{template "yard-dinghy" .}}
   </header>
@@ -25,18 +25,40 @@
       <dt>Meet at</dt><dd>{{.Location}}</dd>
     </dl>
     {{if .Unavailable}}
-    <p class="reservation-unavailable" role="status">{{.Unavailable}}</p>
+    <p class="reservation-unavailable" id="reservation-receipt" role="status" tabindex="-1">{{.Unavailable}}</p>
+    {{else if .Reserved}}
+    <div class="reservation-action">
+      <p class="status status--success" id="reservation-receipt" role="status" tabindex="-1">Dinghy reserved for this account.</p>
+    </div>
     {{else}}
-    <form class="reservation-action" method="post" action="/reservations">
+    <form class="reservation-action" method="post" action="/reservations"
+          hx-post="/reservations" hx-select="#reservation-panel" hx-target="#reservation-panel"
+          hx-swap="outerHTML" hx-sync="#reservation-panel:drop" hx-disabled-elt="#reservation-panel button[type=submit]">
       <input type="hidden" name="dinghy" value="{{.Boat}}">
       <input type="hidden" name="day" value="{{.Day}}">
       <input type="hidden" name="session" value="{{.Session}}">
       <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">
       <button class="button button--primary" type="submit">Reserve dinghy</button>
+      <p hidden role="alert">Reservation unconfirmed. <a href="/reservations">Check reservations</a></p>
     </form>
     {{end}}
+    {{if $v.Alternatives}}
+    <details class="reservation-action"{{if .Unavailable}} open{{end}}>
+      <summary>Other dinghies for this session</summary>
+      <ul class="options-list register-wrap" role="list">
+        {{range $v.Alternatives}}
+        <li>
+          <a href="/reservations?day={{$v.Review.Day}}&amp;dinghy={{.ID}}&amp;session={{$v.Review.Session}}">
+            <strong>{{.Name}}{{template "icon-arrow"}}</strong>
+            <span><code>{{.Code}}</code> · {{.Location}} · {{.Condition}}</span>
+          </a>
+        </li>
+        {{end}}
+      </ul>
+    </details>
+    {{end}}
     <div class="reservation-change">
-      <a href="https://bookings.demo.backbar.run/bookings?dinghy={{.Boat}}" rel="noreferrer">Choose another time</a>
+      {{if not .Reserved}}<a href="https://bookings.demo.backbar.run/bookings?dinghy={{.Boat}}" rel="noreferrer">Choose another time</a>{{end}}
       <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a>
     </div>
   </section>
