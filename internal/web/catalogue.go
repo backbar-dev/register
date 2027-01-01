@@ -16,10 +16,16 @@ import (
 	"github.com/backbar-dev/register/internal/store"
 )
 
+type sessionChoice struct {
+	URL  string
+	Next string // Empty when all offered times are already reserved.
+}
+
 type catalogueView struct {
 	FromKit                           bool
 	Sizes                             []sizeChoice
-	SessionLinks                      map[string]string
+	SessionLinks                      map[string]sessionChoice
+	AllTaken                          bool
 	Assets                            []store.Asset
 	Categories, Locations             []store.Lookup
 	Query, Category, Location, Status string
@@ -77,10 +83,23 @@ func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) {
 	if s.site.ClubVisit && s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" &&
 		v.Category == "dinghy" && v.Status == "Available" {
 		title = "Choose a dinghy"
-		v.SessionLinks = make(map[string]string, len(v.Assets))
+		now := s.store.SailingNow(s.zone)
+		v.SessionLinks = make(map[string]sessionChoice, len(v.Assets))
+		anyOpen := false
 		for _, a := range v.Assets {
-			v.SessionLinks[a.ID] = s.demoBookingURL(a)
+			link := (assetView{Asset: a, Taken: takenSessionSnapshot(a, now)}).BookingURL()
+			if link == "" {
+				continue
+			}
+			choice := sessionChoice{URL: link}
+			if slot, ok := a.NextFreeSession(now); ok {
+				choice.Next = slot.String()
+				anyOpen = true
+			}
+			v.SessionLinks[a.ID] = choice
 		}
+		// A partial page cannot tell us whether all matching boats are full.
+		v.AllTaken = !anyOpen && v.Total > 0 && v.Total == len(v.SessionLinks)
 	}
 	s.render(w, r, http.StatusOK, "catalogue.html", title, v)
 }
@@ -211,6 +230,7 @@ type assetView struct {
 	Search       string
 	ReturnID     string
 	Taken        string
+	Full         bool
 	Asset        store.Asset
 	Error        string
 }
@@ -269,7 +289,12 @@ func (s *Server) demoBookingURL(a store.Asset) string {
 	if s.cfg.PublicURL != config.DemoURL || s.store.DemoGeneration() == "" || !a.SailingDinghy() {
 		return ""
 	}
-	return (assetView{Asset: a, Taken: takenSessionSnapshot(a, s.store.SailingNow(s.zone))}).BookingURL()
+	// The review offers another time only if there is one to choose.
+	now := s.store.SailingNow(s.zone)
+	if _, open := a.NextFreeSession(now); !open {
+		return ""
+	}
+	return (assetView{Asset: a, Taken: takenSessionSnapshot(a, now)}).BookingURL()
 }
 
 // Keep the row the member came from, even when trying a replacement.
@@ -298,7 +323,10 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 		}
 		v := assetView{Asset: a, Search: resultQuery(r, pageNumber(r)), FromKit: s.fromKit(r)}
 		if s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" && a.SailingDinghy() {
-			v.Taken = takenSessionSnapshot(a, s.store.SailingNow(s.zone))
+			now := s.store.SailingNow(s.zone)
+			v.Taken = takenSessionSnapshot(a, now)
+			_, open := a.NextFreeSession(now)
+			v.Full = !open
 		}
 		if v.FromKit {
 			// A member may need a replacement before a reported fault is assessed.
