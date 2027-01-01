@@ -1,11 +1,27 @@
+{{define "cancel-reservation"}}
+<form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel"
+      hx-post="/reservations/{{.ID}}/cancel" hx-select="#reservation-panel" hx-target="#reservation-panel"
+      hx-swap="outerHTML" hx-sync="#reservation-panel:drop" hx-disabled-elt="#reservation-panel button[type=submit]">
+  <input type="hidden" name="demo_generation" value="{{.DemoGeneration}}">
+  <button class="button button--quiet" type="submit" aria-label="Cancel reservation for {{.Name}} on {{.Label}}, {{.Session}}">Cancel reservation</button>
+  <p hidden role="alert">Cancellation unconfirmed.<br><a href="/reservations">Check reservations</a></p>
+</form>
+{{end}}
+
 {{define "content"}}
 {{$v := .Data}}
 {{template "register-links" .}}
 <div id="reservation-panel" class="register-reservations">
   <header class="reservation-heading">
     <div class="reservation-heading-copy">
+      {{if $v.Confirmed}}
+      <p class="reservation-kicker">{{template "icon-check"}} {{$v.Review.Boat}}</p>
+      <h1 id="reservation-receipt" tabindex="-1" data-reserved="{{$v.Review.Boat}}/{{$v.Review.Day}}/{{$v.Review.Session}}"><span role="status">{{.Title}}</span></h1>
+      {{template "cancel-reservation" $v.Review}}
+      {{else}}
       <p class="reservation-kicker">South Bay Sailing Club</p>
-      <h1>Dinghy reservations</h1>
+      <h1>{{.Title}}</h1>
+      {{end}}
     </div>
     {{template "yard-dinghy" .}}
   </header>
@@ -26,11 +42,7 @@
     </dl>
     {{if .Unavailable}}
     <p class="reservation-unavailable" id="reservation-receipt" role="status" tabindex="-1">{{.Unavailable}}</p>
-    {{else if .Reserved}}
-    <div class="reservation-action">
-      <p class="status status--success" id="reservation-receipt" role="status" tabindex="-1" data-reserved="{{.Boat}}/{{.Day}}/{{.Session}}">Dinghy reserved for this account.</p>
-    </div>
-    {{else}}
+    {{else if not .ID}}
     <form class="reservation-action" method="post" action="/reservations"
           hx-post="/reservations" hx-select="#reservation-panel" hx-target="#reservation-panel"
           hx-swap="outerHTML" hx-sync="#reservation-panel:drop" hx-disabled-elt="#reservation-panel button[type=submit]">
@@ -58,18 +70,22 @@
     </details>
     {{end}}
     <div class="reservation-change">
-      {{if and .BookingURL (not .Reserved)}}<a href="{{.BookingURL}}" rel="noreferrer">Choose another time</a>{{end}}
+      {{if .BookingURL}}<a href="{{.BookingURL}}" rel="noreferrer">{{if $v.Confirmed}}See other times{{else}}Choose another time{{end}}</a>{{end}}
+      {{if $v.Confirmed}}<a href="https://southbay.backbar.run/handbook/booking-club-boats/" rel="noreferrer">Gear checklist</a>{{end}}
       <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a>
     </div>
   </section>
   {{end}}
 
+  {{if or $v.Bookings (not $v.Confirmed)}}
   <section class="reservation-list" aria-labelledby="reservation-list-title">
     <div class="reservation-section-head">
       <div>
-        <h2 id="reservation-list-title" hx-preserve="true">My reservations</h2>
+        <h2 id="reservation-list-title">{{if $v.Confirmed}}Other reservations{{else}}My reservations{{end}}</h2>
       </div>
-      {{if or $v.Review $v.Bookings}}
+      {{if $v.Confirmed}}
+      <a href="/reservations">My reservations</a>
+      {{else if or $v.Review $v.Bookings}}
       <a class="button button--quiet" href="https://southbay.backbar.run/handbook/booking-club-boats/" rel="noreferrer">Gear checklist</a>
       {{else}}
       <a class="button button--quiet" href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Save a plan only</a>
@@ -91,13 +107,7 @@
           </dl>
           {{if .Unavailable}}<p class="reservation-unavailable">This dinghy can’t go out. <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a></p>{{end}}
         </div>
-        <form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel"
-              hx-post="/reservations/{{.ID}}/cancel" hx-select="#reservation-panel" hx-target="#reservation-panel"
-              hx-swap="outerHTML" hx-sync="#reservation-panel:drop" hx-disabled-elt="#reservation-panel button[type=submit]">
-          <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">
-          <button class="button button--quiet" type="submit" aria-label="Cancel reservation for {{.Name}} on {{.Label}}, {{.Session}}">Cancel reservation</button>
-          <p hidden role="alert">Cancellation unconfirmed.<br><a href="/reservations">Check reservations</a></p>
-        </form>
+        {{template "cancel-reservation" .}}
       </li>
       {{end}}
     </ul>
@@ -108,5 +118,6 @@
     </div>
     {{end}}
   </section>
+  {{end}}
 </div>
 {{end}}

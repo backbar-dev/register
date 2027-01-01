@@ -14,7 +14,7 @@ import (
 type sailingView struct {
 	ID, Boat, Name, Day, Label, Session, Hours, Location, Condition, Unavailable string
 	BookingURL                                                                   string
-	Reserved                                                                     bool
+	DemoGeneration                                                               string
 }
 
 type reservationsView struct {
@@ -23,6 +23,12 @@ type reservationsView struct {
 	Alternatives          []store.Asset
 	Error, DemoGeneration string
 	Cancelled             bool
+}
+
+// Both a POST and a return from Bookings show the same current reservation.
+// Only a match in this account's list supplies its cancellation ID.
+func (v reservationsView) Confirmed() bool {
+	return v.Review != nil && v.Review.ID != "" && v.Review.Unavailable == ""
 }
 
 func (s *Server) sailing(a store.Asset, slot store.Slot) sailingView {
@@ -79,7 +85,7 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 			return
 		}
 		item := s.sailing(a, row.Slot)
-		item.ID = row.ID
+		item.ID, item.DemoGeneration = row.ID, v.DemoGeneration
 		if a.Status() != "Available" {
 			item.Unavailable = a.Status()
 		}
@@ -87,21 +93,25 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 	}
 	if slot, a, ok := s.requestedSlot(fields, c); ok {
 		review := s.sailing(a, slot)
-		review.BookingURL = s.demoBookingURL(a)
+		owned := slices.IndexFunc(rows, func(row store.Reservation) bool { return row.Slot == slot })
 		switch {
 		case message != "":
 			review.Unavailable = message
 			v.Error = ""
-		case slices.ContainsFunc(rows, func(row store.Reservation) bool { return row.Slot == slot }):
-			review.Reserved = true
+		case owned >= 0:
+			review = v.Bookings[owned]
 			if a.Status() != "Available" {
 				review.Unavailable = "Your account has already reserved this session, but this dinghy can’t go out."
+			} else {
+				// The selected row and its one cancel form move up to the receipt.
+				v.Bookings = slices.Delete(v.Bookings, owned, owned+1)
 			}
 		case a.Status() != "Available":
 			review.Unavailable = string(store.ErrBoatUnavailable)
 		case slices.Contains(a.Reserved, slot):
 			review.Unavailable = string(store.ErrSlotUnavailable)
 		}
+		review.BookingURL = s.demoBookingURL(a)
 		v.Review = &review
 		// A loan needs a clear calendar. A reservation only needs the
 		// selected session. The normal review checks again on arrival.
@@ -121,7 +131,11 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 	if v.Cancelled {
 		w.Header().Set("HX-Replace-Url", "/reservations")
 	}
-	s.render(w, r, status, "reservations.html", "Dinghy reservations", v)
+	title := "Dinghy reservations"
+	if v.Confirmed() {
+		title = "Your dinghy is reserved"
+	}
+	s.render(w, r, status, "reservations.html", title, v)
 }
 
 func (s *Server) reserve(w http.ResponseWriter, r *http.Request) {
