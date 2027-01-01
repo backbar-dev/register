@@ -91,7 +91,7 @@ func TestClubReservationVisit(t *testing.T) {
 		r := demoForm("/reservations", fields)
 		r.Header.Set("HX-Request", "true")
 		w := demo.request(r, alex)
-		expect(t, w, 200, `data-reserved="SBSC-DGY-003/2027-01-02/Morning"`, "Dinghy reserved for this account.")
+		expect(t, w, 200, `data-reserved="SBSC-DGY-003/2027-01-02/Morning"`, "Your dinghy is reserved", "See other times", "Gear checklist")
 	}
 	mine := demo.get("/reservations", alex)
 	expect(t, mine, 200, "Switch to administrator", ">Catalogue</a>", "Anyone using this account can cancel.")
@@ -126,7 +126,7 @@ func TestClubReservationVisit(t *testing.T) {
 	expect(t, demo.get(landing, taylor), 200, expected, "Taken · Sat 2 Jan · Morning", "Switch to member", "Manage")
 	conflict := demo.get("/reservations?dinghy="+boat+"&day="+day+"&session=Morning", taylor)
 	expect(t, conflict, 200, expected, "That session is taken.")
-	if strings.Contains(conflict.Body.String(), cancel[2]) {
+	if strings.Contains(conflict.Body.String(), cancel[2]) || strings.Contains(conflict.Body.String(), "Your dinghy is reserved") {
 		t.Fatal("public session revealed another account's cancellation")
 	}
 	expect(t, demo.request(demoForm(cancel[1], url.Values{"demo_generation": {generationAfter}}), alex), 303)

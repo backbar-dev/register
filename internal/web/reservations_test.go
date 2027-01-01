@@ -117,7 +117,8 @@ func TestReservationHTTPJourney(t *testing.T) {
 	if first.Header().Get("Location") != query(nextSaturday, "Morning") {
 		t.Fatalf("reserve Location = %q", first.Header().Get("Location"))
 	}
-	expect(t, f.get(first.Header().Get("Location"), alex), 200, "Dinghy reserved", "Saturday 6 February")
+	receipt := f.get(first.Header().Get("Location"), alex)
+	expect(t, receipt, 200, "Your dinghy is reserved", "Saturday 6 February")
 	replayed := f.request(post(), alex)
 	expect(t, replayed, 303)
 	if replayed.Header().Get("Location") != first.Header().Get("Location") || count() != 1 {
@@ -131,6 +132,12 @@ func TestReservationHTTPJourney(t *testing.T) {
 		t.Fatal("owner page has no private cancel form")
 	}
 	id := cancelAction[1]
+	heading, _, ok := strings.Cut(receipt.Body.String(), "reservation-demo-note")
+	if !ok || !strings.Contains(heading, `<h1 id="reservation-receipt"`) ||
+		!strings.Contains(heading, `action="/reservations/`+id+`/cancel"`) ||
+		strings.Count(receipt.Body.String(), `class="reservation-cancel"`) != 1 {
+		t.Fatal("expected one matching cancellation form alongside the reservation heading")
+	}
 	otherPage := f.get("/reservations", jamie)
 	expect(t, otherPage, 200)
 	if strings.Contains(otherPage.Body.String(), id) || strings.Contains(otherPage.Body.String(), "/reservations/"+id+"/cancel") {
@@ -315,7 +322,7 @@ func TestReservationKeepsTheSession(t *testing.T) {
 	expect(t, f.request(reserve("012", "Morning"), alex), 200)
 	expect(t, f.request(reserve("013", "Afternoon"), jamie), 200)
 	saved := f.request(reserve("011", "Morning"), alex)
-	expect(t, saved, 200, `id="reservation-receipt"`, "Dinghy reserved", "Two-person training dinghy 1", "Saturday 6 February", "Morning")
+	expect(t, saved, 200, `id="reservation-receipt"`, "Your dinghy is reserved", "Two-person training dinghy 1", "Saturday 6 February", "Morning")
 	if saved.Header().Get("HX-Retarget") != "#reservation-panel" || strings.Contains(saved.Body.String(), "Reserve dinghy</button>") {
 		t.Fatal("a successful reservation should replace the original form with its result")
 	}
@@ -324,7 +331,7 @@ func TestReservationKeepsTheSession(t *testing.T) {
 	const path = "/reservations?day=2027-02-06&dinghy=SBSC-DGY-011&session=Morning"
 	other := f.request(reserve("011", "Morning"), jamie)
 	expect(t, other, 422, "That session is taken.")
-	if other.Header().Get("HX-Retarget") != "#reservation-panel" || strings.Contains(other.Body.String(), "Dinghy reserved for this account.") {
+	if other.Header().Get("HX-Retarget") != "#reservation-panel" || strings.Contains(other.Body.String(), "Your dinghy is reserved") {
 		t.Fatal("a conflict should show alternatives without a receipt")
 	}
 	const replacement = "/reservations?day=2027-02-06&dinghy=SBSC-DGY-013&session=Morning"
@@ -334,7 +341,7 @@ func TestReservationKeepsTheSession(t *testing.T) {
 		}
 	}
 	expect(t, f.get(replacement, jamie), 200, "Two-person training dinghy 3", "Reserve dinghy</button>")
-	expect(t, f.request(reserve("013", "Morning"), jamie), 200, "Dinghy reserved")
+	expect(t, f.request(reserve("013", "Morning"), jamie), 200, "Your dinghy is reserved")
 	if strings.Contains(f.get(path, jamie).Body.String(), html.EscapeString(replacement)) {
 		t.Fatal("a taken replacement was offered again")
 	}

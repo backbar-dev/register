@@ -31,8 +31,14 @@ These settings apply to the shared demonstration.
 3. Interlock supplies the roles. The member account holds the user role. The administrator account needs both the user and Administrator roles to manage equipment and view the catalogue.
 4. Members see the workspace catalogue and the signed-in account’s loans and reports. Only the booking account can list and cancel its dinghy reservations. Members see the taken sessions without the account or reservation identifier. Visitors using the same demonstration account share access. Administrators see workspace loans and reports and keep its maintenance history. The shared seed catalogue and history are immutable.
 5. The personal data class applies because loans and damage reports keep a borrower's or reporter's address and can contain an equipment description. Outside the demonstration, reports can also include a photo. The equipment-only scope and instructions exclude information about health or injuries.
-6. The public demo keeps records on the demonstration server. Uploads are disabled. The app sends no email or events. A visitor can choose a time from the list or the record. A boat may be in good condition with every session taken. The list and record then offer a review of times. A visitor can clear a search without losing the gear checklist. The link to Bookings carries the seeded dinghy code and can include the taken sessions shown to members. Register checks the code, date and session on return and on confirmation. Neither app connects to the other server.
+6. The public demo keeps records on the demonstration server. Uploads are disabled. The app sends no email or events. A visitor can choose a time from the list or the record. A boat may be in good condition with every session taken. The list and record then offer a review of times. A visitor can clear a search without losing the gear checklist. The link to Bookings carries the seeded dinghy code and can include the taken sessions shown to members. Register checks the code, date and session on return and on confirmation. Only a matching reservation on the current account can put the cancellation form beside the confirmation. Neither app connects to the other server.
 7. Break-glass cards open no gated page. Equipment labels use the normal signed-in route.
+
+On a phone the envelope counts upcoming club reservations. The inbox
+puts the selected session or the newest one seen in this tab above the
+examples. The tab can remember the current public boat, day and session
+keys for ordering only. It stores no names, messages or cancellation keys.
+Without tab storage, reservations appear in sailing order.
 
 ## Storage
 
