@@ -19,6 +19,7 @@ import (
 type catalogueView struct {
 	FromKit                           bool
 	Sizes                             []sizeChoice
+	SessionLinks                      map[string]string
 	Assets                            []store.Asset
 	Categories, Locations             []store.Lookup
 	Query, Category, Location, Status string
@@ -70,7 +71,24 @@ func (s *Server) catalogue(w http.ResponseWriter, r *http.Request) {
 	}
 	v := s.site.catalogueResults(r, c)
 	v.FromKit = s.fromKit(r)
-	s.render(w, r, http.StatusOK, "catalogue.html", "Equipment catalogue", v)
+	title := "Equipment catalogue"
+	// "Reserve a dinghy" is an ordinary filtered catalogue. Offer the
+	// same times as the detail page, without opening every boat first.
+	if s.site.ClubVisit && s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" &&
+		v.Category == "dinghy" && v.Status == "Available" {
+		title = "Choose a dinghy"
+		v.SessionLinks = make(map[string]string, len(v.Assets))
+		for _, a := range v.Assets {
+			v.SessionLinks[a.ID] = s.demoBookingURL(a)
+		}
+	}
+	s.render(w, r, http.StatusOK, "catalogue.html", title, v)
+}
+
+// A search with no matches still belongs to the chooser. Its controls stay open.
+func (v view) DinghyChoice() bool {
+	c, ok := v.Data.(catalogueView)
+	return ok && c.SessionLinks != nil
 }
 
 var aidSizes = []struct{ name, short string }{

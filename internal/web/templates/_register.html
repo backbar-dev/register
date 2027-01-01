@@ -3,10 +3,10 @@
 {{end}}
 
 {{define "register-links"}}
-{{if and .Site.ClubVisit (or .AssetPage .ReservationPage)}}
+{{if and .Site.ClubVisit (or .AssetPage .ReservationPage .DinghyChoice)}}
 <nav aria-label="Equipment" class="register-subnav register-task-links">
   <a href="{{.CatalogueURL}}">Catalogue</a>
-  {{if .AssetPage}}<a href="/reservations">My reservations</a>
+  {{if or .AssetPage .DinghyChoice}}<a href="/reservations">My reservations</a>
   {{else}}<a href="/assets?category=dinghy&amp;status=Available">Find a dinghy</a>{{end}}
   {{if .Identity.HasRole .Site.AdminRole}}<a href="/admin">Manage</a>{{end}}
 </nav>

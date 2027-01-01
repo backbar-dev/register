@@ -88,8 +88,8 @@
 {{if $clubMail}}<a class="cm-skip" href="#main">Skip to content</a>
 {{template "south-bay-reader" .}}{{end}}<main class="page"{{if $clubMail}} id="main" tabindex="-1"{{end}}>
 {{if .SwitchLink}}
-<div class="register-account{{if or .AssetPage .ReservationPage}} register-task-account{{end}}">
-  <span>{{if not (or .AssetPage .ReservationPage)}}Signed in as {{end}}<strong>{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</strong></span>
+<div class="register-account{{if or .AssetPage .ReservationPage .DinghyChoice}} register-task-account{{end}}">
+  <span>{{if not (or .AssetPage .ReservationPage .DinghyChoice)}}Signed in as {{end}}<strong>{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</strong></span>
   {{.SwitchLink}}
 </div>
 {{end}}
