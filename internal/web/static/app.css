@@ -1175,6 +1175,14 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 
 
 /* South Bay outing reservations. */
+.dinghy-heading h1 { margin: 0; }
+.dinghy-options { grid-column: 1/-1; }
+.dinghy-list { border-top: 1px solid var(--brand-rule); }
+.dinghy-spec { display: grid; grid-template-columns: clamp(4rem, 13vw, 6rem) minmax(0,1fr); align-items: center; gap: var(--space-3); }
+.dinghy-spec .boat-drawing { width: 100%; height: auto; }
+.dinghy-name { display: inline-block; font-size: var(--text-lg); font-weight: 650; padding-block: var(--space-2); }
+.dinghy-spec code { padding: 0; background: none; }
+
 .register-reservations { max-width: 68rem; margin-inline: auto; min-width: 0; }
 .reservation-heading {
   display: grid;

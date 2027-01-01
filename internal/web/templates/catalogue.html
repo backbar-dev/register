@@ -2,6 +2,16 @@
 {{$v := .Data}}
 {{if $v.FromKit}}{{template "kit-return" .}}{{else}}{{template "register-links" .}}{{end}}
 {{$filtered := or $v.Category $v.Location $v.Status}}
+{{if .DinghyChoice}}
+<header class="reservation-section-head dinghy-heading">
+  <h1>{{.Title}}</h1>
+  {{if .Identity.HasRole .Site.AdminRole}}<a href="/admin/assets/register">Add equipment</a>{{end}}
+</header>
+<details class="reservation-action"{{if or $v.Query $v.Location (not $v.Assets)}} open{{end}}>
+  <summary>Search and filters</summary>
+  {{template "catalogue-search" .}}
+</details>
+{{else}}
 <header class="dock-head{{if $v.FromKit}} kit-catalogue{{end}}">
   <div class="dock-title">
     <h1>Equipment catalogue</h1>
@@ -9,44 +19,8 @@
   </div>
   {{template "yard-dinghy" .}}
 </header>
-<form class="register-filters{{if or $v.FromKit $v.Sizes}} kit-search{{end}}" role="search" method="get" action="/assets">
-  {{if $v.FromKit}}<input type="hidden" name="via" value="kit">{{end}}
-  <div class="register-field register-search"><label for="q">Search equipment</label>
-    <input id="q" type="search" name="q" maxlength="160" value="{{$v.Query}}" placeholder="Name or code">
-  </div>
-  <button type="submit" class="button button--primary">{{if or $v.FromKit $v.Sizes}}<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{end}}<span>Search</span></button>
-  <details{{if $filtered}} open{{end}}>
-    <summary>{{if or $v.FromKit $v.Sizes}}Filters{{else}}Filter by category, location or availability{{end}}</summary>
-    <div class="dock-options">
-  <div class="register-field"><label for="category">Category</label>
-    <select id="category" name="category">
-      <option value="">All categories</option>
-      {{range $v.Categories}}<option value="{{.ID}}"{{if eq .ID $v.Category}} selected{{end}}>{{.Name}}</option>{{end}}
-    </select>
-  </div>
-  <div class="register-field"><label for="location">Location</label>
-    <select id="location" name="location">
-      <option value="">All locations</option>
-      {{range $v.Locations}}<option value="{{.ID}}"{{if eq .ID $v.Location}} selected{{end}}>{{.Name}}</option>{{end}}
-    </select>
-  </div>
-  <div class="register-field"><label for="status">Availability</label>
-    <select id="status" name="status">
-      <option value="">All equipment</option>
-      <option{{if eq $v.Status "Available"}} selected{{end}}>Available</option>
-      <option{{if eq $v.Status "On loan"}} selected{{end}}>On loan</option>
-      <option{{if eq $v.Status "Needs attention"}} selected{{end}}>Needs attention</option>
-      <option{{if eq $v.Status "Retired"}} selected{{end}}>Retired</option>
-    </select>
-  </div>
-    </div>
-    <div class="actions">
-      <button type="submit" class="button button--primary">Apply filters</button>
-      {{if $filtered}}<button type="submit" class="button button--quiet" name="clear" value="filters">Clear filters</button>{{end}}
-    </div>
-  </details>
-  {{if and $v.Query (not $filtered)}}<a href="/assets{{if $v.FromKit}}?via=kit{{end}}">Clear search</a>{{end}}
-</form>
+{{template "catalogue-search" .}}
+{{end}}
 {{with $v.Sizes}}
 <nav class="aid-sizes" aria-label="Buoyancy aid size">
   {{range .}}<a class="aid-choice" href="{{.URL}}" aria-label="{{.Label}}"{{if .Selected}} aria-current="page"{{end}}><span>{{.Label}}</span><span>{{.Short}}</span></a>{{end}}
@@ -54,6 +28,9 @@
 {{end}}
 {{if $v.Assets}}
 {{template "fleet-drawings"}}
+{{if .DinghyChoice}}
+{{template "dinghy-list" $v}}
+{{else}}
 <div class="table-wrap" tabindex="0" role="region" aria-label="Equipment search results">
   <table class="register-table register-results catalogue-results" role="table">
     <caption>{{$v.Total}} {{if eq $v.Total 1}}item matches{{else}}items match{{end}}</caption>
@@ -75,6 +52,7 @@
     </tbody>
   </table>
 </div>
+{{end}}
 {{else if $v.Total}}
 <p>No equipment on this page.</p>
 {{else if and $filtered $v.Query}}
@@ -87,4 +65,79 @@
 <p>There’s no equipment in the catalogue yet.</p>
 {{end}}
 {{template "page-links" $v.Paging}}
+{{end}}
+
+{{define "catalogue-search"}}
+{{$v := .Data}}
+{{$filtered := or $v.Category $v.Location $v.Status}}
+<form class="register-filters{{if or $v.FromKit $v.Sizes}} kit-search{{end}}" role="search" method="get" action="/assets">
+  {{if $v.FromKit}}<input type="hidden" name="via" value="kit">{{end}}
+  <div class="register-field register-search"><label for="q">Search equipment</label>
+    <input id="q" type="search" name="q" maxlength="160" value="{{$v.Query}}" placeholder="Name or code">
+  </div>
+  <button type="submit" class="button button--primary">{{if or $v.FromKit $v.Sizes}}<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{end}}<span>Search</span></button>
+  {{if .DinghyChoice}}
+  <div class="dinghy-options">{{template "catalogue-options" $v}}</div>
+  {{else}}
+  <details{{if $filtered}} open{{end}}>
+    <summary>{{if or $v.FromKit $v.Sizes}}Filters{{else}}Filter by category, location or availability{{end}}</summary>
+    {{template "catalogue-options" $v}}
+  </details>
+  {{end}}
+  {{if and $v.Query (not $filtered)}}<a href="/assets{{if $v.FromKit}}?via=kit{{end}}">Clear search</a>{{end}}
+</form>
+{{end}}
+
+{{define "catalogue-options"}}
+{{$v := .}}
+{{$filtered := or $v.Category $v.Location $v.Status}}
+<div class="dock-options">
+  <div class="register-field"><label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All categories</option>
+      {{range $v.Categories}}<option value="{{.ID}}"{{if eq .ID $v.Category}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </div>
+  <div class="register-field"><label for="location">Location</label>
+    <select id="location" name="location">
+      <option value="">All locations</option>
+      {{range $v.Locations}}<option value="{{.ID}}"{{if eq .ID $v.Location}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </div>
+  <div class="register-field"><label for="status">Availability</label>
+    <select id="status" name="status">
+      <option value="">All equipment</option>
+      <option{{if eq $v.Status "Available"}} selected{{end}}>Available</option>
+      <option{{if eq $v.Status "On loan"}} selected{{end}}>On loan</option>
+      <option{{if eq $v.Status "Needs attention"}} selected{{end}}>Needs attention</option>
+      <option{{if eq $v.Status "Retired"}} selected{{end}}>Retired</option>
+    </select>
+  </div>
+</div>
+<div class="actions">
+  <button type="submit" class="button button--primary">Apply filters</button>
+  {{if $filtered}}<button type="submit" class="button button--quiet" name="clear" value="filters">Clear filters</button>{{end}}
+</div>
+{{end}}
+
+{{define "dinghy-list"}}
+{{$v := .}}
+<ul class="reservation-items dinghy-list" role="list" aria-label="Dinghies">
+  {{range $v.Assets}}
+  <li class="reservation-item" id="item-{{.ID}}">
+    <div class="dinghy-spec register-wrap">
+      {{template "boat-drawing" .}}
+      <div>
+        <a class="dinghy-name" href="{{$v.DetailURL .ID}}">{{.Name}}</a>
+        <div class="reservation-item-facts"><code>{{.Code}}</code> · {{.Location}} · {{.Condition}}</div>
+        {{with .Reserved}}<div class="reservation-item-facts">{{if eq (len .) 1}}Taken · {{index . 0}}{{else}}{{len .}} sessions taken{{end}}</div>{{end}}
+      </div>
+    </div>
+    {{$boat := .Name}}
+    {{with index $v.SessionLinks .ID}}
+    <a class="button button--primary" href="{{.}}" rel="noreferrer" aria-label="Choose a session for {{$boat}}">Choose a session{{template "icon-arrow"}}</a>
+    {{end}}
+  </li>
+  {{end}}
+</ul>
 {{end}}

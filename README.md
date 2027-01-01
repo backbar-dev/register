@@ -18,8 +18,9 @@ value. At the demo address the first start prepares the same data if the
 database is missing. The command refuses to replace a database. Interrupted
 preparations at `app.db.demo-new` are replaced on the next attempt.
 
-In the shared demo, choose a dinghy, pick a weekend session in Bookings
-and confirm in Register. The link carries only a seeded boat code, local
+In the shared demo, choose a session beside a dinghy or open its name
+to inspect it first. Both links to Bookings carry the seeded boat code
+and can mark taken times. The return link carries only the code, local
 date and session. Register checks the next 14 calendar days in Melbourne
 and reserves the slot in its own database. An open loan, retirement or an
 unsafe condition prevents a reservation. A reservation prevents checkout
