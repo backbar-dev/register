@@ -1,7 +1,7 @@
 {{define "content"}}
 {{$v := .Data}}
 {{template "register-links" .}}
-<div class="register-reservations">
+<div id="reservation-panel" class="register-reservations">
   <header class="reservation-heading">
     <div class="reservation-heading-copy">
       <p class="reservation-kicker">South Bay Sailing Club</p>
@@ -45,10 +45,15 @@
   <section class="reservation-list" aria-labelledby="reservation-list-title">
     <div class="reservation-section-head">
       <div>
-        <h2 id="reservation-list-title">My reservations</h2>
+        <h2 id="reservation-list-title" hx-preserve="true">My reservations</h2>
       </div>
+      {{if or $v.Review $v.Bookings}}
+      <a class="button button--quiet" href="https://southbay.backbar.run/handbook/booking-club-boats/" rel="noreferrer">Gear checklist</a>
+      {{else}}
       <a class="button button--quiet" href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Plan an outing</a>
+      {{end}}
     </div>
+    {{if $v.Cancelled}}<p class="status status--success" role="status" tabindex="-1" id="reservation-receipt">Reservation cancelled.</p>{{end}}
     {{if $v.Bookings}}
     <ul class="reservation-items">
       {{range $v.Bookings}}
@@ -64,16 +69,19 @@
           </dl>
           {{if .Unavailable}}<p class="reservation-unavailable">This dinghy can’t go out. <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a></p>{{end}}
         </div>
-        <form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel">
+        <form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel"
+              hx-post="/reservations/{{.ID}}/cancel" hx-select="#reservation-panel" hx-target="#reservation-panel"
+              hx-swap="outerHTML" hx-sync="#reservation-panel:drop" hx-disabled-elt="#reservation-panel button[type=submit]">
           <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">
           <button class="button button--quiet" type="submit" aria-label="Cancel reservation for {{.Name}} on {{.Label}}, {{.Session}}">Cancel reservation</button>
+          <p hidden role="alert">Cancellation unconfirmed.<br><a href="/reservations">Check reservations</a></p>
         </form>
       </li>
       {{end}}
     </ul>
     {{else}}
     <div class="reservation-empty">
-      <p>You have no reservations yet.</p>
+      {{if not $v.Cancelled}}<p>You have no reservations yet.</p>{{end}}
       {{if not $v.Review}}<p><a class="button button--primary" href="/assets?category=dinghy&amp;status=Available">Choose a dinghy</a></p>{{end}}
     </div>
     {{end}}

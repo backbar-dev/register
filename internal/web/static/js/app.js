@@ -105,6 +105,27 @@ document.addEventListener("alpine:init", () => {
 
 document.getElementById("print-asset")?.addEventListener("click", () => window.print());
 
+if (document.getElementById("reservation-panel")) {
+  // Never replace the list with a sign-in page or an error document.
+  document.addEventListener("htmx:beforeSwap", event => {
+    const { target, xhr } = event.detail;
+    if (target.id === "reservation-panel" && xhr.getResponseHeader("HX-Replace-Url") !== "/reservations") {
+      event.preventDefault();
+    }
+  });
+  // A lost reply can follow a successful cancellation. Offer a fresh read.
+  document.addEventListener("htmx:afterRequest", ({ detail }) => {
+    const form = detail.elt;
+    if (detail.successful || !form?.matches?.("form.reservation-cancel")) return;
+    form.querySelector('[role="alert"]').hidden = false;
+  });
+  document.addEventListener("htmx:afterSettle", ({ target }) => {
+    if (target.id === "reservation-panel" && document.activeElement === document.body) {
+      document.getElementById("reservation-receipt")?.focus({ preventScroll: true });
+    }
+  });
+}
+
 // Leave the form and photo in place until a receipt comes back.
 const damage = document.querySelector('form[hx-target="#damage-error"]');
 if (damage) {

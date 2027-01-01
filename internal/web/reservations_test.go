@@ -247,3 +247,47 @@ func TestReservationHTTPJourney(t *testing.T) {
 	ordinary := fixture(t, nativeSite)
 	expect(t, ordinary.get(query(nextSaturday, "Morning"), alex), 404)
 }
+
+func TestCancelFromReservations(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	zone, err := time.LoadLocation("Australia/Melbourne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, time.January, 30, 12, 30, 0, 0, zone)
+	f := fixture(t, nativeSite, demoDataset(t, generationAfter), func(d *Deps) {
+		d.Store.WithClock(func() time.Time { return now })
+	})
+	form := url.Values{"demo_generation": {generationAfter}, "dinghy": {"SBSC-DGY-011"}, "day": {"2027-02-06"}, "session": {"Morning"}}
+	expect(t, f.request(demoForm("/reservations", form), alex), 303)
+	page := f.get("/reservations", alex)
+	expect(t, page, 200, `href="https://southbay.backbar.run/handbook/booking-club-boats/"`, `hx-target="#reservation-panel"`)
+	action := regexp.MustCompile(`action="(/reservations/[^/]+/cancel)"`).FindStringSubmatch(page.Body.String())
+	if len(action) != 2 {
+		t.Fatal("missing cancel action")
+	}
+	cancel := func() *http.Request {
+		r := demoForm(action[1], url.Values{"demo_generation": {generationAfter}})
+		r.Header.Set("HX-Request", "true")
+		return r
+	}
+	const receipt = "Reservation cancelled."
+	denied := f.request(cancel(), jamie)
+	expect(t, denied, 404)
+	// Another visitor on the shared account saved a different session
+	// while this page was open. A fresh read must include it.
+	form.Set("day", "2027-02-07")
+	expect(t, f.request(demoForm("/reservations", form), alex), 303)
+	saved := f.request(cancel(), alex)
+	expect(t, saved, 200, `id="reservation-panel"`, receipt, "7 February", "Cancel reservation")
+	if saved.Header().Get("HX-Replace-Url") != "/reservations" || saved.Header().Get("Cache-Control") != "private, no-store" || strings.Contains(saved.Body.String(), action[1]) {
+		t.Fatal("expected a private, refreshed list without the cancelled reservation")
+	}
+	retry := f.request(cancel(), alex)
+	expect(t, retry, 404)
+	for _, body := range []string{denied.Body.String(), retry.Body.String(), f.get("/reservations", alex).Body.String()} {
+		if strings.Contains(body, receipt) {
+			t.Fatal("a request that did not cancel anything returned a receipt")
+		}
+	}
+}

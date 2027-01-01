@@ -19,6 +19,7 @@ type reservationsView struct {
 	Review                *sailingView
 	Bookings              []sailingView
 	Error, DemoGeneration string
+	Cancelled             bool
 }
 
 func (s *Server) sailing(a store.Asset, slot store.Slot) sailingView {
@@ -49,10 +50,10 @@ func (s *Server) reservations(w http.ResponseWriter, r *http.Request) {
 	if err != nil || len(q) != 3 || strings.ContainsAny(r.URL.RawQuery, "%+;") || strings.Count(r.URL.RawQuery, "&") != 2 {
 		q = nil
 	}
-	s.showReservations(w, r, q, "")
+	s.showReservations(w, r, q, reservationsView{})
 }
 
-func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields url.Values, message string) {
+func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields url.Values, v reservationsView) {
 	c, ok := s.loadCatalogue(w, r)
 	if !ok {
 		return
@@ -66,7 +67,8 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 		s.refuse(w, r, err)
 		return
 	}
-	v := reservationsView{DemoGeneration: s.store.DemoGeneration(), Error: message}
+	v.DemoGeneration = s.store.DemoGeneration()
+	message := v.Error
 	for _, row := range rows {
 		a, err := c.Asset(row.Boat)
 		if err != nil {
@@ -100,6 +102,9 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 		status = http.StatusUnprocessableEntity
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if v.Cancelled {
+		w.Header().Set("HX-Replace-Url", "/reservations")
+	}
 	s.render(w, r, status, "reservations.html", "Dinghy reservations", v)
 }
 
@@ -121,13 +126,13 @@ func (s *Server) reserve(w http.ResponseWriter, r *http.Request) {
 	}
 	slot, _, valid := s.requestedSlot(r.PostForm, c)
 	if !valid {
-		s.showReservations(w, r, nil, "Choose a dinghy and a future session in Bookings.")
+		s.showReservations(w, r, nil, reservationsView{Error: "Choose a dinghy and a future session in Bookings."})
 		return
 	}
 	if err := s.store.Reserve(r.Context(), grant, slot, s.zone); err != nil {
 		var problem store.Sentence
 		if errors.As(err, &problem) {
-			s.showReservations(w, r, r.PostForm, problem.Error())
+			s.showReservations(w, r, r.PostForm, reservationsView{Error: problem.Error()})
 			return
 		}
 		s.refuse(w, r, err)
@@ -147,6 +152,12 @@ func (s *Server) cancelReservation(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.store.CancelReservation(r.Context(), grant); err != nil {
 		s.refuse(w, r, err)
+		return
+	}
+	// Only a committed cancellation can produce a receipt. The shared
+	// account may have changed elsewhere, so read the remaining list anew.
+	if r.Header.Get("HX-Request") == "true" {
+		s.showReservations(w, r, nil, reservationsView{Cancelled: true})
 		return
 	}
 	http.Redirect(w, r, "/reservations", http.StatusSeeOther)
