@@ -262,7 +262,7 @@ func TestClubVisitOffersContextualAppLinks(t *testing.T) {
 		}
 	}
 	dinghy := get(h, "/assets/SBSC-DGY-001", alex.Email, "user")
-	if dinghy.Code != 200 || !strings.Contains(dinghy.Body.String(), `href="https://bookings.demo.backbar.run/bookings?dinghy=SBSC-DGY-001" rel="noreferrer">Plan an outing</a>`) || !strings.Contains(dinghy.Body.String(), "This adds the dinghy to your plan. It does not reserve a boat.") {
+	if dinghy.Code != 200 || !strings.Contains(dinghy.Body.String(), `href="https://bookings.demo.backbar.run/bookings?dinghy=SBSC-DGY-001" rel="noreferrer">Choose a session`) || strings.Contains(dinghy.Body.String(), "does not reserve") {
 		t.Errorf("available dinghy missing the sailing planner handoff (status %d)", dinghy.Code)
 	}
 	expect(t, get(h, "/assets/SBSC-DGY-001", taylor.Email, "user,admin"), 200,

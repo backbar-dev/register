@@ -5,9 +5,13 @@ package web
 import (
 	"bytes"
 	"database/sql"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +22,30 @@ import (
 
 func TestRegisterFileAccessMatrix(t *testing.T) {
 	f := fixture(t, nativeSite)
+	var reservationID string
+	f.store.WithReservationIDForTest(func() string { return reservationID })
+	demoDeps := Deps{Store: f.store, Site: nativeSite}
+	demoDeps.Config.Zone = f.zone
+	demoDeps.Site.Name = "register"
+	demoDataset(t, generationAfter)(&demoDeps)
+	prepared, err := f.store.ForDemo(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prepared.WithClock(func() time.Time { return time.Date(2027, 1, 12, 9, 0, 0, 0, f.zone) })
+	demoDeps.Store = prepared
+	demoServer, err := New(demoDeps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	demoHandler := demoServer.Handler()
+	matrixHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/reservations" || strings.HasPrefix(r.URL.Path, "/reservations/") {
+			demoHandler.ServeHTTP(w, r)
+			return
+		}
+		f.handler.ServeHTTP(w, r)
+	})
 	m, err := app.Manifest()
 	if err != nil {
 		t.Fatal(err)
@@ -34,6 +62,24 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 		}
 		return tx.Commit()
 	}
+	// Exercise each action on a different offered slot. The seed callback
+	// runs inside a write transaction and must not open a second connection.
+	var slots []store.Slot
+	for _, day := range []string{"2027-01-16", "2027-01-17", "2027-01-23", "2027-01-24"} {
+		for _, boat := range []string{"002", "003", "004", "005", "011", "012", "013", "014"} {
+			for _, session := range []string{"Morning", "Afternoon"} {
+				slots = append(slots, store.Slot{Boat: "SBSC-DGY-" + boat, Day: day, Session: session})
+			}
+		}
+	}
+	nextReservationSlot := func() store.Slot {
+		if len(slots) == 0 {
+			t.Fatal("matrix reservation fixture exhausted the offered sessions")
+		}
+		slot := slots[0]
+		slots = slots[1:]
+		return slot
+	}
 	var photo bytes.Buffer
 	if err := jpeg.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 1, 1)), nil); err != nil {
 		t.Fatal(err)
@@ -42,7 +88,7 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 		_, err := tx.Exec(`INSERT INTO assets(id,code,name,category_id,location_id,condition,notes,photo) VALUES(?,?,?,'dinghy','shed','Good','',?)`, key, "MATRIX-"+key, marker, photo.Bytes())
 		return err
 	}
-	o := testkit.Options{Manifest: m, Handler: f.handler, DB: db, Origin: origin, Signer: f.signer}
+	o := testkit.Options{Manifest: m, Handler: matrixHandler, DB: db, Origin: origin, Signer: f.signer}
 	o.Seed = func(t *testing.T, table string, who testkit.Identity, marker string) string {
 		key := store.NewIDForTest()
 		err := inTx(func(tx *sql.Tx) error {
@@ -74,6 +120,15 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 			case "inspections":
 				_, err := tx.Exec(`INSERT INTO inspections(id,asset_id,kind,condition,details,occurred_at) VALUES(?,'SBSC-DGY-001','Inspection','Good',?,'2026-12-01T00:00:00Z')`, key, marker)
 				return err
+			case "reservations":
+				key = marker
+				slot := nextReservationSlot()
+				_, end, ok := slot.Times(f.zone)
+				if !ok {
+					return fmt.Errorf("invalid matrix reservation slot: %+v", slot)
+				}
+				_, err := tx.Exec(`INSERT INTO reservations(id,owner,asset_id,day,session,ends_at) VALUES(?,?,?,?,?,?)`, key, who.Email, slot.Boat, slot.Day, slot.Session, end.UTC().Format(time.RFC3339Nano))
+				return err
 			default:
 				t.Fatalf("unhandled matrix table %s", table)
 				return nil
@@ -88,6 +143,17 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 	for key, action := range matrixActions {
 		actions[key] = action
 	}
+	actions["reservation.list"] = testkit.List("reservations", func() *http.Request {
+		return httptest.NewRequest(http.MethodGet, demoOrigin+"/reservations", nil)
+	})
+	actions["reservation.create"] = testkit.Create("reservations", func(marker string) *http.Request {
+		reservationID = marker
+		slot := nextReservationSlot()
+		return matrixDemoForm("/reservations", url.Values{"dinghy": {slot.Boat}, "day": {slot.Day}, "session": {slot.Session}})
+	})
+	actions["reservation.cancel"] = testkit.OnRecord("reservations", func(key string) *http.Request {
+		return matrixDemoForm("/reservations/"+key+"/cancel", nil)
+	})
 	// The registration form lists categories; it does not list existing assets.
 	actions["asset.register-form"] = testkit.List("categories", matrixGet("/admin/assets/register"))
 	// Request builders are pure. Seed enough independent equipment for each
@@ -119,4 +185,13 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 	})
 
 	testkit.Run(t, matrixPath, o, actions)
+}
+
+func matrixDemoForm(path string, fields url.Values) *http.Request {
+	values := make(url.Values, len(fields)+1)
+	for key, valuesForKey := range fields {
+		values[key] = append([]string(nil), valuesForKey...)
+	}
+	values.Set("demo_generation", generationAfter)
+	return demoForm(path, values)
 }

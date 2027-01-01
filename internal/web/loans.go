@@ -128,6 +128,10 @@ func (s *Server) recordLoan(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if len(a.Reserved) > 0 {
+		s.reviewLoan(w, r, a, items)
+		return
+	}
 	g, err := s.own.CreateOnBehalf(r.Context(), "loans", posted(r, "borrower"))
 	if errors.Is(err, ownership.ErrNotAnAddress) {
 		s.showForm(w, r, s.loanCreateForm(a), store.Sentence("Enter the borrower’s club email address."))
@@ -147,6 +151,12 @@ func (s *Server) recordLoan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := s.store.RecordLoan(r.Context(), g, a, due, posted(r, "notes"), posted(r, "loan_revision"))
+	if errors.Is(err, store.ErrReserved) {
+		// A reservation won after this request read the catalogue.
+		// Recheck before offering alternatives, preserving the draft.
+		s.recordLoanForm(w, r)
+		return
+	}
 	if errors.Is(err, store.ErrLoanChanged) {
 		v := s.loanCreateForm(a)
 		v.LoanConflict = true
@@ -170,7 +180,7 @@ func (s *Server) recordLoan(w http.ResponseWriter, r *http.Request) {
 // Validation errors keep the submitted revision until the operator reviews.
 func (s *Server) reviewLoan(w http.ResponseWriter, r *http.Request, a store.Asset, items []store.Asset) {
 	v := s.loanCreateForm(a)
-	if a.Status() == "Available" {
+	if a.AvailableForLoan() {
 		scope, ok := s.visible(w, r, "loans")
 		if !ok {
 			return
@@ -195,8 +205,12 @@ func (s *Server) reviewLoan(w http.ResponseWriter, r *http.Request, a store.Asse
 	}
 
 	if r.Method == http.MethodGet {
+		message := "Only available equipment can be loaned."
+		if len(a.Reserved) > 0 {
+			message = string(store.ErrReserved)
+		}
 		s.render(w, r, http.StatusUnprocessableEntity, "asset.html", a.Name,
-			assetView{Asset: a, Alternatives: alternatives(a, items), Error: "Only available equipment can be loaned."})
+			assetView{Asset: a, Alternatives: alternatives(a, items), Error: message})
 		return
 	}
 	v.LoanConflict = true
@@ -204,6 +218,8 @@ func (s *Server) reviewLoan(w http.ResponseWriter, r *http.Request, a store.Asse
 	issue := store.Sentence("This item is no longer available for a loan.")
 	if a.OnLoan {
 		issue = store.ErrOnLoan
+	} else if len(a.Reserved) > 0 {
+		issue = store.ErrReserved
 	}
 	s.showForm(w, r, v, issue)
 }

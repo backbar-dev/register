@@ -84,6 +84,13 @@ func (s *Server) loadCatalogue(w http.ResponseWriter, r *http.Request) (store.Ca
 		*entry.scope = scope
 	}
 	c, err := s.store.Catalogue(r.Context(), scopes)
+	if err == nil && s.store.DemoGeneration() != "" {
+		slots, ok := s.visible(w, r, "reserved_sessions")
+		if !ok {
+			return store.Catalogue{}, false
+		}
+		err = s.store.MarkReserved(r.Context(), slots, c.Assets, s.zone)
+	}
 	if err != nil {
 		s.refuse(w, r, err)
 	}

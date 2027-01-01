@@ -40,5 +40,8 @@ within that copy, including its fictional equipment and history.
 | Show the location management page `location.manage` | `GET /admin/locations` | no | no | yes | no | no | no |
 | Show the maintenance recording form `inspection.create-form` | `GET /admin/maintenance/{id}/record` | no | no | yes | no | no | no |
 | Show the inspection edit form `inspection.edit-form` | `GET /admin/inspections/{id}` | no | no | yes | no | no | no |
+| Review my reservations `reservation.list` | `GET /reservations` | own | own | own | no | no | no |
+| Reserve a dinghy session `reservation.create` | `POST /reservations` | yes | yes | yes | no | no | no |
+| Cancel my reservation `reservation.cancel` | `POST /reservations/{id}/cancel` | own | own | own | no | no | no |
 
 An unrelated signed-in user has no application role and is refused at the gateway.

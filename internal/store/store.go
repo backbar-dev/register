@@ -38,6 +38,7 @@ type Store struct {
 	own            *ownership.Policy
 	clock          func() time.Time
 	demoGeneration string
+	reservationID  func() string
 }
 
 // Open opens the database at path, checks it, runs the migrations and
@@ -73,7 +74,7 @@ func OpenWith(ctx context.Context, path string, wrap func(driver.Driver) driver.
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, path: path, own: own}, nil
+	return &Store{db: db, path: path, own: own, reservationID: newID}, nil
 }
 
 // Records is the ownership policy for the tables under records in

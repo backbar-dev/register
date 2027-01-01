@@ -114,11 +114,12 @@ func (s *Store) RecordLoan(ctx context.Context, grant ownership.Grant, a Asset, 
 	}
 	id := newID()
 	err = s.write(ctx, func(tx *sql.Tx) error {
-		var onLoan, retired, needsAttention bool
+		var onLoan, retired, needsAttention, reserved bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM availability WHERE id = ?),
             EXISTS (SELECT 1 FROM assets WHERE id = ? AND retired = 1),
-            EXISTS (SELECT 1 FROM equipment_condition WHERE id = ? AND occurred_at >= ? AND condition = 'Needs attention')`,
-			a.ID, a.ID, a.ID, a.BaselineConditionAt).Scan(&onLoan, &retired, &needsAttention); err != nil {
+            EXISTS (SELECT 1 FROM equipment_condition WHERE id = ? AND occurred_at >= ? AND condition = 'Needs attention'),
+            EXISTS (SELECT 1 FROM reservations WHERE asset_id = ? AND ends_at > ?)`,
+			a.ID, a.ID, a.ID, a.BaselineConditionAt, a.ID, timestamp(now)).Scan(&onLoan, &retired, &needsAttention, &reserved); err != nil {
 			return err
 		}
 		switch {
@@ -128,6 +129,8 @@ func (s *Store) RecordLoan(ctx context.Context, grant ownership.Grant, a Asset, 
 			return Sentence("This equipment needs attention before it can be loaned.")
 		case onLoan:
 			return ErrOnLoan
+		case reserved:
+			return ErrReserved
 		}
 		// Availability returns to true after a return. The original form
 		// must still be stale when a delayed save reaches either process.

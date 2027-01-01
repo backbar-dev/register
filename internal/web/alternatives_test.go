@@ -26,6 +26,22 @@ func TestAlternatives(t *testing.T) {
 	}
 }
 
+func TestReservedDinghyHasOnlyUnreservedAlternatives(t *testing.T) {
+	a := store.Asset{
+		ID: "held", Name: "Single-handed training dinghy 6", CategoryID: "dinghy", LocationID: "shed",
+		Condition: "Good", Reserved: []store.Slot{{Boat: "held", Day: "2027-01-03", Session: "Morning"}},
+	}
+	items := []store.Asset{
+		a,
+		{ID: "reserved", Name: "Single-handed training dinghy 4", CategoryID: "dinghy", LocationID: "shed", Condition: "Good", Reserved: []store.Slot{{Boat: "reserved", Day: "2027-01-03", Session: "Afternoon"}}},
+		{ID: "replacement", Name: "Single-handed training dinghy 5", CategoryID: "dinghy", LocationID: "shed", Condition: "Good"},
+	}
+	got := alternatives(a, items)
+	if len(got) != 1 || got[0].ID != "replacement" {
+		t.Fatalf("reserved dinghy alternatives = %v, want only replacement", got)
+	}
+}
+
 func TestBuoyancyAidAlternatives(t *testing.T) {
 	a := store.Asset{ID: "out", Name: "Buoyancy aid 21", CategoryID: "safety", Baseline: true, Notes: "Large. Lent free.", OnLoan: true}
 	items := []store.Asset{

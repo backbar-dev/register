@@ -4,7 +4,9 @@
 {{$a := .Data.Asset}}
 <header class="page-head dock-item">
   <div class="register-wrap"><p><code>{{$a.Code}}</code></p><h1>{{$a.Name}}</h1></div>
-  {{template "status" $a.Status}}
+  {{if and .Site.ClubVisit $a.Reserved}}
+  <span class="register-status" data-state="Reserved">Reserved</span>{{if ne $a.Status "Available"}}{{template "status" $a.Status}}{{end}}
+  {{else}}{{template "status" $a.Status}}{{end}}
 </header>
 {{if .Data.Error}}<p class="register-error" role="alert">{{.Data.Error}}</p>{{end}}
 <div class="register-detail">
@@ -13,11 +15,12 @@
       <dt>Category</dt><dd>{{$a.Category}}</dd>
       <dt>Location</dt><dd>{{$a.Location}}</dd>
       {{if ne $a.Condition $a.Status}}<dt>Condition</dt><dd>{{$a.Condition}}</dd>{{end}}
+      {{if and .Site.ClubVisit $a.Reserved}}<dt>Reserved times</dt><dd>{{range $i, $when := $a.Reserved}}{{if $i}}<br>{{end}}{{$when}}{{end}}</dd>{{end}}
     </dl>
     {{if $a.Notes}}<p class="register-text item-note">{{if and .Site.ClubVisit $a.Baseline $a.ConditionUpdated}}<strong>Original note</strong><br>{{end}}{{$a.Notes}}</p>{{end}}
     {{if .Site.ClubVisit}}
     {{with .Data.BookingURL}}
-    <p><a href="{{.}}" rel="noreferrer">Plan an outing</a>. This adds the dinghy to your plan. It does not reserve a boat.</p>
+    <p class="actions"><a class="button button--primary" href="{{.}}" rel="noreferrer">Choose a session{{template "icon-arrow"}}</a></p>
     {{end}}
     {{end}}
     {{if and .Site.ClubVisit (eq $a.ID "SBSC-TRL-003")}}
@@ -42,7 +45,7 @@
   {{if $a.HasPhoto}}<section aria-label="Equipment photo">
     <img class="register-photo" src="/assets/{{$a.ID}}/photo" alt="Photograph of {{$a.Name}}">
   </section>{{end}}
-  {{if or .Data.FromKit (ne $a.Status "Available")}}
+  {{if or .Data.FromKit (not $a.AvailableForLoan)}}
   <section class="alternatives" aria-labelledby="alternatives-heading">
     <h2 id="alternatives-heading">Other available equipment</h2>
     {{if .Data.Alternatives}}
@@ -70,7 +73,7 @@
 </div>
 {{if .Identity.HasRole .Site.AdminRole}}
 <div class="actions">
-  {{if eq $a.Status "Available"}}<a class="button" href="/admin/loans/{{$a.ID}}/record">Record a loan</a>{{end}}
+  {{if $a.AvailableForLoan}}<a class="button" href="/admin/loans/{{$a.ID}}/record">Record a loan</a>{{end}}
   <a class="button" href="/admin/maintenance/{{$a.ID}}">Maintenance history</a>
   <a class="button" href="/admin/assets/{{$a.ID}}/label">Print asset label</a>
 </div>
@@ -81,6 +84,8 @@
   {{if not .Data.Error}}<p>Record the return before retiring this equipment.</p>{{end}}
   <a class="button" href="/loans">Workspace loans</a>
 </div>
+{{else if $a.Reserved}}
+<p>Wait until the last reservation ends before recording a loan or retiring this dinghy.</p>
 {{else}}
 <details class="register-retire">
   <summary>Retire equipment</summary>

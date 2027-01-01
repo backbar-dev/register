@@ -66,7 +66,11 @@
         <td role="cell"><span aria-hidden="true">Category</span>{{.Category}}</td>
         <td role="cell"><span aria-hidden="true">Location</span>{{.Location}}</td>
         <td role="cell"{{if eq .Status .Condition}} class="catalogue-repeated"{{end}}><span aria-hidden="true">Condition</span>{{.Condition}}</td>
-        <td role="cell" class="catalogue-availability">{{template "status" .Status}}</td>
+        <td role="cell" class="catalogue-availability">
+          {{if and $.Site.ClubVisit .Reserved}}
+          <span class="register-status" data-state="Reserved">Reserved · {{index .Reserved 0}}</span>{{if ne .Status "Available"}}{{template "status" .Status}}{{end}}
+          {{else}}{{template "status" .Status}}{{end}}
+        </td>
       </tr>{{end}}
     </tbody>
   </table>

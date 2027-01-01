@@ -137,6 +137,10 @@ func TestDemoGenerationInEveryWriteForm(t *testing.T) {
 	checkPage("/admin/categories", taylor, "/admin/categories", "/admin/categories/dinghy")
 	checkPage("/admin/locations", taylor, "/admin/locations", "/admin/locations/shed")
 
+	sailing := url.Values{"dinghy": {"SBSC-DGY-011"}, "day": {"2027-01-16"}, "session": {"Morning"}}
+	checkPage("/reservations?"+sailing.Encode(), alex, "/reservations")
+	checkPage(save("/reservations", sailing, alex), alex)
+
 	recordLoan := "/admin/loans/" + seedAssetID + "/record"
 	loanPage := checkPage(recordLoan, taylor, recordLoan)
 	loanFields := f.loanForm(alex.Email, now.AddDate(0, 0, 1))

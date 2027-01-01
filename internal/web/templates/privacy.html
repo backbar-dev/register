@@ -4,7 +4,8 @@
 <p>Equipment Log keeps equipment, loans, damage reports, photos and maintenance history. A loan records the borrower’s address and the administrator who recorded it. A damage report records the reporter’s signed-in address. The sign-in service supplies your display name and role. Please do not enter real personal information in the demonstration.</p>
 <h2>Who can see it</h2>
 <p>Members see the catalogue and equipment availability. Each account can see its own loans and damage reports. Administrators see all loans, damage reports and maintenance history.{{if .Site.ClubVisit}} Visitors share these accounts.{{end}}</p>
-{{if .Site.ClubVisit}}<p>Anyone can read Club mail without signing in. It shows activity times and loan, return and damage references and the original names of sample equipment. It leaves out addresses and anything you type.</p>{{end}}
+{{if .Site.ClubVisit}}<p>Register keeps the booking account, dinghy, date and session. Members can see which sessions are taken. Anyone using the booking account can cancel a reservation. Cancellation deletes it. The next 12-hour reset clears all reservations, including past sessions.</p>
+<p>Anyone can read Club mail without signing in. It shows activity times and loan, return and damage references and the original names of sample equipment. It leaves out addresses and anything you type.</p>{{end}}
 <h2>Where it is kept</h2>
 <p>The demonstration server stores the catalogue, records and photos together in a SQLite file. A retained backup may still contain an earlier copy until it expires.</p>
 {{if not .Site.ClubVisit}}<p>If you need to correct or remove information, contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
