@@ -57,9 +57,9 @@ func (slot Slot) String() string {
 }
 
 const (
-	ErrSlotUnavailable Sentence = "That session is taken. Choose another time in Bookings."
+	ErrSlotUnavailable Sentence = "That session is taken."
 	ErrSailingClosed   Sentence = "Choose a future weekend session within the next 14 days."
-	ErrBoatUnavailable Sentence = "This dinghy is no longer available. Choose another boat in the catalogue."
+	ErrBoatUnavailable Sentence = "This dinghy is no longer available."
 	ErrReserved        Sentence = "This dinghy has a reservation. Wait until it ends or cancel it from the booking account."
 )
 

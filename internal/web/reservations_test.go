@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -37,7 +38,7 @@ func TestReservationHTTPJourney(t *testing.T) {
 	query := func(day, session string) string {
 		return "/reservations?" + url.Values{"dinghy": {boat}, "day": {day}, "session": {session}}.Encode()
 	}
-	reserveForm := `<form class="reservation-action" method="post" action="/reservations">`
+	reserveForm := `<form class="reservation-action" method="post" action="/reservations"`
 
 	count := func() int {
 		t.Helper()
@@ -107,15 +108,16 @@ func TestReservationHTTPJourney(t *testing.T) {
 	// The selected Saturday is strictly later than today. A native form
 	// submission and an immediate double press resolve to the same reservation.
 	review := f.get(query(nextSaturday, "Morning"), alex)
-	expect(t, review, 200, reserveForm, `name="demo_generation" value="`+generationAfter+`"`, nextSaturday)
+	expect(t, review, 200, reserveForm, `hx-post="/reservations"`, `name="demo_generation" value="`+generationAfter+`"`, nextSaturday)
 	post := func() *http.Request {
 		return demoForm("/reservations", fields(nextSaturday, "Morning"))
 	}
 	first := f.request(post(), alex)
 	expect(t, first, 303)
-	if first.Header().Get("Location") != "/reservations" {
+	if first.Header().Get("Location") != query(nextSaturday, "Morning") {
 		t.Fatalf("reserve Location = %q", first.Header().Get("Location"))
 	}
+	expect(t, f.get(first.Header().Get("Location"), alex), 200, "Dinghy reserved", "Saturday 6 February")
 	replayed := f.request(post(), alex)
 	expect(t, replayed, 303)
 	if replayed.Header().Get("Location") != first.Header().Get("Location") || count() != 1 {
@@ -211,7 +213,7 @@ func TestReservationHTTPJourney(t *testing.T) {
 
 	retryAfterInspection := f.request(post(), alex)
 	expect(t, retryAfterInspection, 303)
-	if retryAfterInspection.Header().Get("Location") != "/reservations" || count() != 1 {
+	if retryAfterInspection.Header().Get("Location") != query(nextSaturday, "Morning") || count() != 1 {
 		t.Fatal("retry after inspection changed the existing reservation")
 	}
 	ownerPage = f.get("/reservations", alex)
@@ -289,5 +291,51 @@ func TestCancelFromReservations(t *testing.T) {
 		if strings.Contains(body, receipt) {
 			t.Fatal("a request that did not cancel anything returned a receipt")
 		}
+	}
+}
+
+func TestReservationKeepsTheSession(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	zone, err := time.LoadLocation("Australia/Melbourne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := fixture(t, nativeSite, demoDataset(t, generationAfter), func(d *Deps) {
+		d.Store.WithClock(func() time.Time { return time.Date(2027, 1, 30, 12, 30, 0, 0, zone) })
+	})
+	reserve := func(number, session string) *http.Request {
+		r := demoForm("/reservations", url.Values{
+			"demo_generation": {generationAfter}, "dinghy": {"SBSC-DGY-" + number},
+			"day": {"2027-02-06"}, "session": {session},
+		})
+		r.Header.Set("HX-Request", "true")
+		return r
+	}
+	// The same model booked for another time should still be offered.
+	expect(t, f.request(reserve("012", "Morning"), alex), 200)
+	expect(t, f.request(reserve("013", "Afternoon"), jamie), 200)
+	saved := f.request(reserve("011", "Morning"), alex)
+	expect(t, saved, 200, `id="reservation-receipt"`, "Dinghy reserved", "Two-person training dinghy 1", "Saturday 6 February", "Morning")
+	if saved.Header().Get("HX-Retarget") != "#reservation-panel" || strings.Contains(saved.Body.String(), "Reserve dinghy</button>") {
+		t.Fatal("a successful reservation should replace the original form with its result")
+	}
+
+	// A visitor arriving after another save can keep the same time.
+	const path = "/reservations?day=2027-02-06&dinghy=SBSC-DGY-011&session=Morning"
+	other := f.request(reserve("011", "Morning"), jamie)
+	expect(t, other, 422, "That session is taken.")
+	if other.Header().Get("HX-Retarget") != "#reservation-panel" || strings.Contains(other.Body.String(), "Dinghy reserved for this account.") {
+		t.Fatal("a conflict should show alternatives without a receipt")
+	}
+	const replacement = "/reservations?day=2027-02-06&dinghy=SBSC-DGY-013&session=Morning"
+	for _, body := range []string{saved.Body.String(), other.Body.String(), f.get(path, jamie).Body.String()} {
+		if !strings.Contains(body, html.EscapeString(replacement)) || strings.Contains(body, "dinghy=SBSC-DGY-012") || strings.Contains(body, "dinghy=SBSC-DGY-001") {
+			t.Fatal("expected a free two-person dinghy for the same morning")
+		}
+	}
+	expect(t, f.get(replacement, jamie), 200, "Two-person training dinghy 3", "Reserve dinghy</button>")
+	expect(t, f.request(reserve("013", "Morning"), jamie), 200, "Dinghy reserved")
+	if strings.Contains(f.get(path, jamie).Body.String(), html.EscapeString(replacement)) {
+		t.Fatal("a taken replacement was offered again")
 	}
 }

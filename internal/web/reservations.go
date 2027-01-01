@@ -13,11 +13,13 @@ import (
 
 type sailingView struct {
 	ID, Boat, Name, Day, Label, Session, Hours, Location, Condition, Unavailable string
+	Reserved                                                                     bool
 }
 
 type reservationsView struct {
 	Review                *sailingView
 	Bookings              []sailingView
+	Alternatives          []store.Asset
 	Error, DemoGeneration string
 	Cancelled             bool
 }
@@ -89,19 +91,31 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 			review.Unavailable = message
 			v.Error = ""
 		case slices.ContainsFunc(rows, func(row store.Reservation) bool { return row.Slot == slot }):
-			review.Unavailable = "Your account has already reserved this session."
+			review.Reserved = true
+			if a.Status() != "Available" {
+				review.Unavailable = "Your account has already reserved this session, but this dinghy can’t go out."
+			}
 		case a.Status() != "Available":
 			review.Unavailable = string(store.ErrBoatUnavailable)
 		case slices.Contains(a.Reserved, slot):
 			review.Unavailable = string(store.ErrSlotUnavailable)
 		}
 		v.Review = &review
+		// A loan needs a clear calendar. A reservation only needs the
+		// selected session. The normal review checks again on arrival.
+		v.Alternatives = matchingEquipment(a, c.Assets, func(other store.Asset) bool {
+			when := store.Slot{Boat: other.ID, Day: slot.Day, Session: slot.Session}
+			return other.SailingDinghy() && other.Status() == "Available" && !slices.Contains(other.Reserved, when)
+		})
 	}
 	status := http.StatusOK
 	if message != "" {
 		status = http.StatusUnprocessableEntity
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if r.Method == http.MethodPost && r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Retarget", "#reservation-panel")
+	}
 	if v.Cancelled {
 		w.Header().Set("HX-Replace-Url", "/reservations")
 	}
@@ -138,7 +152,14 @@ func (s *Server) reserve(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/reservations", http.StatusSeeOther)
+	// Show the same session on the fresh, account-scoped list. The
+	// selected values alone never establish who holds the reservation.
+	if r.Header.Get("HX-Request") == "true" {
+		s.showReservations(w, r, r.PostForm, reservationsView{})
+		return
+	}
+	q := url.Values{"dinghy": {slot.Boat}, "day": {slot.Day}, "session": {slot.Session}}
+	http.Redirect(w, r, "/reservations?"+q.Encode(), http.StatusSeeOther)
 }
 
 func (s *Server) cancelReservation(w http.ResponseWriter, r *http.Request) {
