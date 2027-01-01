@@ -85,3 +85,22 @@
   <use href="#{{$shape}}"/>{{if ne $shape "trolley"}}<use href="#water"/>{{end}}
 </svg>{{end}}
 {{end}}
+
+{{define "yard-dinghy"}}
+<svg class="yard-dinghy" viewBox="0 0 320 190" aria-hidden="true" focusable="false">
+  <path class="yard-guide" d="M18 160h284M44 25h232M54 20v10m212-10v10M32 150v10m256-10v10"/>
+  <g class="yard-ink">
+    <path class="yard-fill" d="M49 124q94 16 222-1l-25 27q-91 16-177-1z"/>
+    <path d="M54 128q98 14 208-1M71 146h23m8 2h20m8 1h20m9 0h18m8-1h24"/>
+    <path d="M144 122V34m0 8-66 74h65zm7-1 77 72-77-3z"/>
+    <path d="M132 55 96 96m43-27-30 34m53-35 27 27m-18-37 40 37"/>
+    <path d="M77 118 144 40m7 3 73 70M151 121v14m-25-13 6 13m39-12-6 12"/>
+    <path d="M49 124q-9-2-15-8m237 7 8-7"/>
+  </g>
+  <g class="yard-accent">
+    <path d="M50 135q96 16 211-1"/>
+    <path d="M144 35h12m-12 0-4-5m4 5 4-5M66 112l-9 9m8-2-4 7m211-14 10 8m-9-1 4 8"/>
+    <circle cx="144" cy="35" r="3"/>
+  </g>
+</svg>
+{{end}}

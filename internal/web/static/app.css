@@ -822,6 +822,28 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 }
 .register-subnav a { display: flex; align-items: center; min-height: 44px; }
 .register-club { font-weight: 650; }
+.register-home-head {
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--brand-rule);
+}
+.register-home-copy { flex: 1 1 26rem; min-width: 0; }
+.register-home-head .yard-dinghy { width: min(40%, 21rem); flex: 0 1 21rem; margin-inline-start: auto; }
+.yard-dinghy { display: block; height: auto; color: var(--brand-ink); }
+.yard-dinghy .yard-ink {
+  fill: none; stroke: currentColor; stroke-width: 2.25;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.yard-dinghy .yard-fill { fill: var(--brand-surface); }
+.yard-dinghy .yard-guide {
+  fill: none; stroke: var(--brand-edge); stroke-width: 1.2;
+  stroke-dasharray: 2 5; stroke-linecap: round;
+}
+.yard-dinghy .yard-accent {
+  fill: none; stroke: var(--brand-accent-2); stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 .register-subnav:has(a[href="/admin"]) { display:flex; }
 .register-account {
   margin-block-end: var(--space-3);
@@ -856,15 +878,25 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
   .page:has(> .register-subnav:first-child) { padding-top: var(--space-2); }
   .register-subnav { display:grid; grid-template-columns:1fr 1fr; }
 }
-.dock-head, .dock-item {
+.dock-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  border: 1px solid var(--brand-rule);
+  border-inline-start: 4px solid var(--brand-primary);
+  background: var(--brand-surface);
+  padding: var(--space-4) var(--space-5);
+  margin-block: var(--space-4) var(--space-5);
+}
+.dock-item {
   display:flex; flex-wrap:wrap; align-items:center; gap:.75rem;
   border-block: 3px solid var(--brand-ink);
   background:var(--brand-surface-2); padding:.75rem 1rem;
 }
 .dock-head h1, .dock-item h1 { margin:0; font-size:clamp(1.55rem,4vw,2.6rem); }
-.dock-head svg { width:clamp(6rem,20vw,14rem); margin-left:auto; }
-.dock-head h1 { flex:1 1 9rem; }
-.dock-head a { order:1; }
+.dock-title { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
+.dock-head .yard-dinghy { width: clamp(8rem, 18vw, 12rem); justify-self: end; }
 .register-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; align-items:end; margin:1rem 0 .5rem; }
 /* Definitions for the drawings render no content or extra text line. */
 .fleet-defs { position:absolute; }
@@ -887,6 +919,15 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 }
 :is(.dock-item,.catalogue-results) [data-state="Available"] { background:var(--brand-success-tint); color:var(--brand-success-ink); }
 .catalogue-results caption { font-weight:700; border-bottom:2px solid var(--brand-ink); }
+/* A shorter result list must not change the columns. The narrow layout
+   below puts the same values into labelled rows. */
+.catalogue-results { table-layout: fixed; overflow-wrap: anywhere; }
+.catalogue-results thead th:first-child { width: 36%; }
+.catalogue-results thead th:last-child { width: 19%; }
+@media screen and (min-width: 44.01rem) {
+  .register-table.catalogue-results :is(td, th) { padding-inline: .5rem; }
+  .catalogue-results thead th { font-size: var(--text-sm); }
+}
 .catalogue-results tbody tr:is(:hover,:focus-within) { background:var(--brand-surface-2); }
 .catalogue-results th[scope=row] a { font-size:1.1rem; }
 .dock-item { margin-bottom: 0; }
@@ -894,9 +935,12 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 .dock-item p { margin:0; }
 .dock-item code, .options-list code { padding: 0; color: inherit; background: none; }
 @media(max-width:44rem) {
+  .register-home-head { gap: var(--space-4); padding-block: var(--space-2) var(--space-5); }
+  .register-home-head .yard-dinghy { display: none; }
   .register-filters details, .register-filters a { grid-column:1/-1; }
-  .dock-head { padding:.6rem; }
-  .dock-head a { flex-basis:100%; }
+  .dock-head { grid-template-columns:minmax(0,1fr) minmax(4.5rem,7rem); gap:var(--space-2); padding:var(--space-3); }
+  .dock-head h1 { font-size:clamp(1.35rem,5vw,1.8rem); }
+  .dock-head .yard-dinghy { width:100%; }
   .register-subnav { gap:0 .75rem; font-size:.9rem; margin-bottom:.5rem; }
 }
 /* The checklist is the member's return route, even on a new search. */
