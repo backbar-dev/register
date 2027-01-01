@@ -43,7 +43,10 @@ func TestClubReservationVisit(t *testing.T) {
 	}
 	expect(t, demo.get(landing+"&via=kit", alex), 200, "Back to the gear checklist", choose,
 		`href="/assets/SBSC-DGY-003?category=dinghy&amp;status=Available&amp;via=kit"`)
-	expect(t, demo.get(landing+"&q=no-such-dinghy", alex), 200, `<details class="reservation-action" open>`, "No match.", "Clear filters")
+	expect(t, demo.get(landing+"&q=no-such-dinghy", alex), 200, `<details class="reservation-action" open>`, "No match.", "Clear filters",
+		`href="/assets?category=dinghy&amp;status=Available">Show all available dinghies</a>`)
+	expect(t, demo.get(landing+"&via=kit&q=absent", alex), 200,
+		`href="/assets?category=dinghy&amp;status=Available&amp;via=kit">Show all available dinghies</a>`)
 	expect(t, demo.get(landing+"&q=003", alex), 200, `<details class="reservation-action" open>`, choose)
 	expect(t, demo.get(page+"?category=dinghy&status=Available", alex), 200,
 		`href="/assets?category=dinghy&amp;status=Available#item-SBSC-DGY-003"`)
@@ -130,5 +133,54 @@ func TestClubReservationVisit(t *testing.T) {
 	expect(t, demo.get(landing, taylor), 200, choose)
 	if len(mail(true)) > 0 || strings.Contains(demo.get(page, taylor).Body.String(), "&amp;taken=") {
 		t.Fatal("cancelled session still in club mail or picker")
+	}
+}
+
+func TestDinghyListWithNoTimeLeft(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	demo := fixture(t, nativeSite, demoDataset(t, generationAfter), func(d *Deps) {
+		// The morning of the first Saturday has already started. Seven choices remain.
+		d.Store.WithClock(func() time.Time { return time.Date(2027, 1, 2, 9, 0, 0, 0, d.Config.Zone) })
+	})
+	const boat = "SBSC-DGY-003"
+	const all = "/assets?category=dinghy&status=Available"
+	const one = all + "&q=" + boat
+	const full = "All sessions taken"
+	const plan = `href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Plan a sail without reserving</a>`
+	for _, day := range []string{"2027-01-02", "2027-01-03", "2027-01-09", "2027-01-10"} {
+		for _, session := range []string{"Morning", "Afternoon"} {
+			if day == "2027-01-02" && session == "Morning" {
+				continue
+			}
+			fields := url.Values{"dinghy": {boat}, "day": {day}, "session": {session}, "demo_generation": {generationAfter}}
+			expect(t, demo.request(demoForm("/reservations", fields), alex), 303)
+		}
+	}
+	fullList := demo.get(one, taylor)
+	expect(t, fullList, 200, full, "Review times for Single-handed training dinghy 3", plan, "Show all available dinghies",
+		"taken=20270102A-20270103M-20270103A-20270109M-20270109A-20270110M-20270110A")
+	if strings.Contains(fullList.Body.String(), "Choose a session for Single-handed training dinghy 3") {
+		t.Fatal("a full boat still offers a choice")
+	}
+	expect(t, demo.get("/assets/"+boat+"?via=kit", taylor), 200, full, "Review times", `href="/assets?category=dinghy&amp;status=Available&amp;via=kit">find another dinghy</a>`)
+	review := demo.get("/reservations?dinghy="+boat+"&day=2027-01-02&session=Afternoon", taylor)
+	expect(t, review, 200, "That session is taken.", "Find another dinghy")
+	if strings.Contains(review.Body.String(), "Choose another time") {
+		t.Fatal("the review offered a time on a full boat")
+	}
+	mixed := demo.get(all, taylor)
+	expect(t, mixed, 200, full, "Choose a session for")
+	if strings.Contains(mixed.Body.String(), plan) {
+		t.Fatal("one full boat hid the other choices")
+	}
+	match := regexp.MustCompile(`action="(/reservations/[^/"]+/cancel)"`).FindStringSubmatch(demo.get("/reservations", alex).Body.String())
+	if len(match) != 2 {
+		t.Fatal("missing cancellation")
+	}
+	expect(t, demo.request(demoForm(match[1], url.Values{"demo_generation": {generationAfter}}), alex), 303)
+	reopened := demo.get(one, taylor)
+	expect(t, reopened, 200, "Choose a session for Single-handed training dinghy 3", "Next free · Sat 2 Jan · Afternoon")
+	if strings.Contains(reopened.Body.String(), full) {
+		t.Fatal("a cancelled session still appears full")
 	}
 }

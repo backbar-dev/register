@@ -53,6 +53,12 @@
   </table>
 </div>
 {{end}}
+{{else if .DinghyChoice}}
+  {{if or $v.Query $v.Location $v.Total}}
+  <p>No match. {{template "all-available-dinghies" $v}}</p>
+  {{else}}
+  <p>No dinghies are available. <a href="/assets?category=dinghy{{if $v.FromKit}}&amp;via=kit{{end}}">See all dinghies</a></p>
+  {{end}}
 {{else if $v.Total}}
 <p>No equipment on this page.</p>
 {{else if and $filtered $v.Query}}
@@ -120,22 +126,40 @@
 </div>
 {{end}}
 
+{{define "all-available-dinghies"}}<a href="/assets?category=dinghy&amp;status=Available{{if .FromKit}}&amp;via=kit{{end}}">Show all available dinghies</a>{{end}}
+
 {{define "dinghy-list"}}
 {{$v := .}}
+{{if $v.AllTaken}}
+<p>No free sessions in this selection for the next two weeks.
+  {{if or $v.Query $v.Location}}{{template "all-available-dinghies" $v}} or {{end}}
+  <a href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Plan a sail without reserving</a>.
+</p>
+{{end}}
 <ul class="reservation-items dinghy-list" role="list" aria-label="Dinghies">
   {{range $v.Assets}}
+  {{$choice := index $v.SessionLinks .ID}}
   <li class="reservation-item" id="item-{{.ID}}">
     <div class="dinghy-spec register-wrap">
       {{template "boat-drawing" .}}
       <div>
         <a class="dinghy-name" href="{{$v.DetailURL .ID}}">{{.Name}}</a>
         <div class="reservation-item-facts"><code>{{.Code}}</code> · {{.Location}} · {{.Condition}}</div>
-        {{with .Reserved}}<div class="reservation-item-facts">{{if eq (len .) 1}}Taken · {{index . 0}}{{else}}{{len .}} sessions taken{{end}}</div>{{end}}
+        {{with .Reserved}}
+        <div class="reservation-item-facts">
+          {{if and $choice.URL (not $choice.Next)}}All sessions taken
+          {{else if eq (len .) 1}}Taken · {{index . 0}}
+          {{else if $choice.Next}}Next free · {{$choice.Next}}
+          {{else}}{{len .}} sessions taken{{end}}
+        </div>
+        {{end}}
       </div>
     </div>
     {{$boat := .Name}}
-    {{with index $v.SessionLinks .ID}}
-    <a class="button button--primary" href="{{.}}" rel="noreferrer" aria-label="Choose a session for {{$boat}}">Choose a session{{template "icon-arrow"}}</a>
+    {{if $choice.Next}}
+    <a class="button button--primary" href="{{$choice.URL}}" rel="noreferrer" aria-label="Choose a session for {{$boat}}">Choose a session{{template "icon-arrow"}}</a>
+    {{else if $choice.URL}}
+    <a class="button button--quiet" href="{{$choice.URL}}" rel="noreferrer" aria-label="Review times for {{$boat}}">Review times{{template "icon-arrow"}}</a>
     {{end}}
   </li>
   {{end}}

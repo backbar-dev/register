@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"time"
 
 	"github.com/backbar-dev/circuit/ownership"
@@ -45,10 +46,27 @@ func (slot Slot) Times(zone *time.Location) (start, end time.Time, ok bool) {
 // SailingNow gives the picker and the final write the same clock.
 func (s *Store) SailingNow(zone *time.Location) time.Time { return parseTime(s.now()).In(zone) }
 
+const sailingDays = 14
+
 func (slot Slot) Offered(now time.Time) bool {
 	start, _, ok := slot.Times(now.Location())
-	limit := time.Date(now.Year(), now.Month(), now.Day()+14, 0, 0, 0, 0, now.Location())
+	limit := time.Date(now.Year(), now.Month(), now.Day()+sailingDays, 0, 0, 0, 0, now.Location())
 	return ok && start.After(now) && start.Before(limit)
+}
+
+// NextFreeSession is for display on the catalogue, from the same public
+// snapshot as the picker. Only Reserve can commit a choice.
+func (a Asset) NextFreeSession(now time.Time) (Slot, bool) {
+	for offset := range sailingDays {
+		day := now.AddDate(0, 0, offset).Format(time.DateOnly)
+		for _, session := range []string{"Morning", "Afternoon"} {
+			slot := Slot{Boat: a.ID, Day: day, Session: session}
+			if slot.Offered(now) && !slices.Contains(a.Reserved, slot) {
+				return slot, true
+			}
+		}
+	}
+	return Slot{}, false
 }
 
 func (slot Slot) String() string {
