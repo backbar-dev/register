@@ -11,7 +11,7 @@
     <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Equipment</th><th role="columnheader" scope="col">Report</th><th role="columnheader" scope="col">Reported</th></tr></thead>
     <tbody role="rowgroup">
     {{range .Data.Rows}}<tr role="row">
-      <th role="rowheader" scope="row"><a aria-label="{{.Asset.Name}} {{printf "%.80s" .Details}}" href="/faults/{{.ID}}">{{.Asset.Name}}</a><br><code>{{.Asset.Code}}</code></th>
+      <th role="rowheader" scope="row"><a aria-label="{{.Asset.Name}} {{printf "%.80s" .Details}}" href="/faults/{{.ID}}">{{.Asset.Name}}</a><br><code>{{.Asset.Code}}</code> · <strong>{{if .RepairID}}Repaired{{else}}Open{{end}}</strong></th>
       <td role="cell" class="register-excerpt"><span aria-hidden="true">Report</span>{{.Details}}</td>
       <td role="cell"><span aria-hidden="true">Reported</span>{{date .CreatedAt}}</td>
     </tr>{{end}}

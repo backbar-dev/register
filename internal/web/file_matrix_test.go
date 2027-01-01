@@ -22,8 +22,9 @@ import (
 
 func TestRegisterFileAccessMatrix(t *testing.T) {
 	f := fixture(t, nativeSite)
-	var reservationID string
+	var reservationID, matrixRepairID string
 	f.store.WithReservationIDForTest(func() string { return reservationID })
+	f.store.WithRepairIDForTest(func() string { return matrixRepairID })
 	demoDeps := Deps{Store: f.store, Site: nativeSite}
 	demoDeps.Config.Zone = f.zone
 	demoDeps.Site.Name = "register"
@@ -115,6 +116,8 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 				_, err := tx.Exec(`INSERT INTO loans(id,asset_id,borrower,recorded_by,notes,created_at,due_at) VALUES(?,?,?,?,?,'2026-12-01T00:00:00Z','2026-12-02T00:00:00Z')`, key, asset, who.Email, "admin@example.org", marker)
 				return err
 			case "faults":
+				// The equipment page links to the report without showing its text.
+				key = marker
 				_, err := tx.Exec(`INSERT INTO faults(id,asset_id,reporter,details,photo,created_at) VALUES(?,'SBSC-DGY-001',?,?,?,'2026-12-01T00:00:00Z')`, key, who.Email, marker, photo.Bytes())
 				return err
 			case "inspections":
@@ -139,10 +142,51 @@ func TestRegisterFileAccessMatrix(t *testing.T) {
 		}
 		return key
 	}
+	o.SeedUnder = func(t *testing.T, table, parentKey string, who testkit.Identity, marker string) string {
+		if table != "fault_repairs" {
+			t.Fatalf("unhandled matrix child table %s", table)
+		}
+		key := marker
+		err := inTx(func(tx *sql.Tx) error {
+			var assetID string
+			if err := tx.QueryRow("SELECT asset_id FROM faults WHERE id = ?", parentKey).Scan(&assetID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`INSERT INTO inspections(id,asset_id,kind,condition,details,occurred_at)
+				VALUES(?,?,'Maintenance','Good',?,'2026-12-02T00:00:00Z')`, key, assetID, "Matrix maintenance "+marker); err != nil {
+				return err
+			}
+			_, err := tx.Exec(`INSERT INTO fault_repairs(id,fault_id,recorded_at)
+				VALUES(?,?,'2026-12-02T00:00:00Z')`, key, parentKey)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return key
+	}
+	// The matrix seeds a child under every parent. A report can have only
+	// one repair, so this action needs an open report to start with.
+	o.State = func(t *testing.T, table, key string, who testkit.Identity, state string) {
+		if table != "faults" || state != "open" {
+			t.Fatalf("unexpected matrix state %s.%s", table, state)
+		}
+		res, err := db.ExecContext(t.Context(), "DELETE FROM fault_repairs WHERE fault_id = ?", key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, err := res.RowsAffected(); err != nil || n != 1 {
+			t.Fatalf("open report fixture: %d rows, %v", n, err)
+		}
+	}
 	actions := make(map[string]testkit.Action, len(matrixActions))
 	for key, action := range matrixActions {
 		actions[key] = action
 	}
+	actions["fault.repair"] = testkit.CreateUnder("fault_repairs", func(parent, marker string) *http.Request {
+		matrixRepairID = marker
+		return matrixRepair(parent, marker)
+	}).In("open")
 	actions["reservation.list"] = testkit.List("reservations", func() *http.Request {
 		return httptest.NewRequest(http.MethodGet, demoOrigin+"/reservations", nil)
 	})

@@ -8,7 +8,14 @@ reporters, equipment details, loan times, work histories and optional photos.
 The application displays the account name and role that the gateway verified.
 Equipment availability presents the coarse state only.
 
-Members can view their own loans and fault reports. The workspace
+Members can view their own loans and fault reports, including when the
+club recorded a repair. Other members see no report or repair link on the
+equipment page. Only administrators can read the maintenance notes.
+The South Bay demonstration’s public Club mail shows the fictional
+account, original equipment label, report reference and repair notice time.
+It excludes findings, photos, addresses and maintenance record identifiers.
+
+The workspace
 administrator can view those reports, loans and maintenance history.
 Equipment and equipment photos are visible to members in the same workspace.
 Fault photos use the report's owner or administrator rule. The public home

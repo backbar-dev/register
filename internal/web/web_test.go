@@ -687,7 +687,7 @@ func TestInspectionFromDamageReport(t *testing.T) {
 	report := result.Header().Get("Location")
 	path := historyPath(seedAssetID)
 	view := f.get(report, taylor)
-	expect(t, view, 200, damage, `action="`+path+`/record"`, `href="`+path+`"`, `href="`+report+`"`)
+	expect(t, view, 200, damage, "Record the repair", `action="`+path+`/repair/`+strings.TrimPrefix(report, "/faults/")+`"`, `href="`+path+`"`, `href="`+report+`"`)
 	if strings.Count(view.Body.String(), damage) != 1 {
 		t.Fatal("the inspection must start with blank findings")
 	}
@@ -703,7 +703,7 @@ func TestInspectionFromDamageReport(t *testing.T) {
 	if strings.Contains(history.Body.String(), damage) {
 		t.Fatal("report text was copied to history")
 	}
-	expect(t, f.get(report, alex), 200, damage)
+	expect(t, f.get(report, alex), 200, damage, "<strong>Open</strong>")
 }
 
 func TestCorrectionFollowsInspectionDate(t *testing.T) {

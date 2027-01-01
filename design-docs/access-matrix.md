@@ -17,6 +17,7 @@ within that copy, including its fictional equipment and history.
 | Change a loan `loan.edit` | `POST /admin/loans/{id}/change` | no | no | yes | no | no | no |
 | Report damage `fault.create` | `POST /report-damage/{id}` | yes | yes | yes | no | no | no |
 | Read a damage report `fault.read` | `GET /faults/{id}` | own | own | yes | no | no | no |
+| Record a repair for a damage report `fault.repair` | `POST /admin/maintenance/{id}/repair/{fault}` | no | no | yes | no | no | no |
 | Change an inspection record `inspection.edit` | `POST /admin/inspections/{id}` | no | no | yes | no | no | no |
 | See the categories `category.list` | `GET /categories` | yes | yes | yes | no | no | no |
 | Manage categories `category.edit` | `POST /admin/categories/{id}` | no | no | yes | no | no | no |
@@ -26,6 +27,7 @@ within that copy, including its fictional equipment and history.
 | See an asset's maintenance history `inspection.list` | `GET /admin/maintenance/{id}` | no | no | yes | no | no | no |
 | See overdue returns `loan.overdue` | `GET /admin/loans/overdue` | no | no | yes | no | no | no |
 | Print an asset's label `asset.label` | `GET /admin/assets/{id}/label` | no | no | yes | no | no | no |
+| See repair updates on equipment `fault.repairs` | `GET /assets/{id}` | own | own | yes | no | no | no |
 | List damage reports `fault.list` | `GET /faults` | own | own | yes | no | no | no |
 | Read the catalogue photograph `asset.photo` | `GET /assets/{id}/photo` | yes | yes | yes | no | no | no |
 | Read the printable QR image `asset.qr` | `GET /admin/assets/{id}/qr` | no | no | yes | no | no | no |

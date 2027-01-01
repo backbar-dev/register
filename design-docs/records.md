@@ -20,6 +20,7 @@ This page is generated from the app's declaration (`backbar.yaml`) and its code.
 | Dinghy reservations (`reservations`) | Only the person who added the record | Only the person who added the record | Everyone who holds the user role |
 | Taken dinghy sessions (`reserved_sessions`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 | Damage reports (`faults`) | The person who added the record, and everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the user role |
+| Damage report repairs (`fault_repairs`) | Everyone who can read its damage report | Everyone who can change its damage report | Everyone who can change its damage report |
 | Inspections and maintenance (`inspections`) | Everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 
 Each loan records who added it (`recorded_by`) as well as whom it belongs to.
@@ -47,5 +48,6 @@ The app's code reads every person's records in these places, for the reasons giv
 | Records | Reason |
 |---|---|
 | Seed equipment | South Bay demo mail uses only the immutable original equipment names and codes. |
+| Damage report repairs | South Bay demo mail shows when the club recorded a repair for a fictional account’s damage report. No maintenance ID or findings. |
 | Damage reports | Public South Bay demo mail lists damage report references for the two fictional accounts without details or photos. |
 | Loans | Public South Bay demo mail lists loan and return references for the two fictional accounts without names or notes. |

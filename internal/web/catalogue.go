@@ -225,6 +225,7 @@ func (v view) CatalogueURL() string {
 }
 
 type assetView struct {
+	Damage       []store.Fault
 	FromKit      bool
 	Alternatives []store.Asset
 	Search       string
@@ -322,6 +323,20 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 			a.Notes = strings.TrimSuffix(a.Notes, " Bookable by assessed members.")
 		}
 		v := assetView{Asset: a, Search: resultQuery(r, pageNumber(r)), FromKit: s.fromKit(r)}
+		reports, ok := s.visible(w, r, "faults")
+		if !ok {
+			return
+		}
+		repairs, ok := s.visible(w, r, "fault_repairs")
+		if !ok {
+			return
+		}
+		damage, err := s.store.DamageForAsset(r.Context(), reports, repairs, a.ID)
+		if err != nil {
+			s.refuse(w, r, err)
+			return
+		}
+		v.Damage = damage
 		if s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" && a.SailingDinghy() {
 			now := s.store.SailingNow(s.zone)
 			v.Taken = takenSessionSnapshot(a, now)

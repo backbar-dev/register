@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/ownership"
 	"github.com/backbar-dev/circuit/wordfilter"
 
@@ -29,6 +30,7 @@ type faultDetail struct {
 	faultRow
 	KitSearch string
 	FollowUp  formView
+	RepairURL string
 }
 
 func (d faultDetail) FromKit() bool { return d.KitSearch != "" }
@@ -51,7 +53,11 @@ func (s *Server) faults(w http.ResponseWriter, r *http.Request) {
 	}
 	page := pageNumber(r)
 	item := boundedQuery(r, "equipment")
-	list, err := s.store.Faults(r.Context(), scope, (page-1)*store.PageSize, item)
+	repairs, ok := s.visible(w, r, "fault_repairs")
+	if !ok {
+		return
+	}
+	list, err := s.store.Faults(r.Context(), scope, repairs, (page-1)*store.PageSize, item)
 	if err != nil {
 		s.refuse(w, r, err)
 		return
@@ -85,7 +91,12 @@ func (s *Server) fault(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	fault, err := s.store.Fault(r.Context(), g)
+	repairs, err := s.own.VisibleUnder(r.Context(), "fault_repairs", g)
+	if err != nil {
+		s.refuse(w, r, err)
+		return
+	}
+	fault, err := s.store.Fault(r.Context(), g, repairs)
 	if err != nil {
 		s.refuse(w, r, err)
 		return
@@ -94,14 +105,19 @@ func (s *Server) fault(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// Keep the report visible while the administrator records independent findings.
-	followUp := s.inspectionFields(a, newInspection())
-	followUp.Back = faultPath(fault.ID)
-	s.render(w, r, http.StatusOK, "fault.html", "Damage report", faultDetail{
-		faultRow:  faultRow{Fault: fault, Asset: a},
-		KitSearch: s.kitSearch(r),
-		FollowUp:  followUp,
-	})
+	v := faultDetail{faultRow: faultRow{Fault: fault, Asset: a}, KitSearch: s.kitSearch(r)}
+	if id, _ := gateway.From(r.Context()); id.HasRole(AdminRole) {
+		if fault.RepairID == "" {
+			v.FollowUp = s.repairFields(a, fault.ID)
+		} else {
+			v.RepairURL, err = s.repairURL(r, fault)
+			if err != nil {
+				s.refuse(w, r, err)
+				return
+			}
+		}
+	}
+	s.render(w, r, http.StatusOK, "fault.html", "Damage report", v)
 }
 
 func (s *Server) faultPhoto(w http.ResponseWriter, r *http.Request) {

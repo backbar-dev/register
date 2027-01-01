@@ -20,6 +20,12 @@ func TestMigrationsKeepData(t *testing.T) {
 			if len(applied) == 0 {
 				return
 			}
+			// The repair migration must not infer a repair just because the
+			// same item has a later entry in its maintenance history.
+			if _, err := db.Exec(`INSERT INTO faults VALUES('report','SBSC-TRL-002','member@example.org','Loose wheel',NULL,'2026-12-01T10:00:00Z');
+   INSERT INTO inspections VALUES('check','SBSC-TRL-002','Maintenance','Good','New paint','2026-12-02T10:00:00Z')`); err != nil {
+				t.Fatal(err)
+			}
 			// Generated timestamps need not satisfy due_at > created_at.
 			// A valid loan also exercises its availability trigger.
 			_, err := db.Exec(`INSERT INTO loans (id, asset_id, borrower, recorded_by, notes, created_at, due_at)

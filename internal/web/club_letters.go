@@ -11,6 +11,7 @@ import (
 var (
 	clubMailLoans     = ownership.Unrestricted("loans", "Public South Bay demo mail lists loan and return references for the two fictional accounts without names or notes.")
 	clubMailFaults    = ownership.Unrestricted("faults", "Public South Bay demo mail lists damage report references for the two fictional accounts without details or photos.")
+	clubMailRepairs   = ownership.Unrestricted("fault_repairs", "South Bay demo mail shows when the club recorded a repair for a fictional account’s damage report. No maintenance ID or findings.")
 	clubMailEquipment = ownership.Unrestricted("baseline_assets", "South Bay demo mail uses only the immutable original equipment names and codes.")
 )
 
@@ -18,7 +19,7 @@ func (s *Server) clubLetters(ctx context.Context) ([]clubLetter, error) {
 	if s.cfg.PublicURL != config.DemoURL || s.store.DemoGeneration() == "" {
 		return nil, nil
 	}
-	events, err := s.store.ClubLetters(ctx, clubMailLoans.Scope(), clubMailFaults.Scope(), clubMailEquipment.Scope())
+	events, err := s.store.ClubLetters(ctx, clubMailLoans.Scope(), clubMailFaults.Scope(), clubMailRepairs.Scope(), clubMailEquipment.Scope())
 	if err != nil {
 		return nil, err
 	}
@@ -38,6 +39,11 @@ func (s *Server) clubLetters(ctx context.Context) ([]clubLetter, error) {
 		case "returned":
 			l.Subject = "Returned · " + name
 			l.Body = "The club recorded the return. You can check the dates in the completed loan."
+		case "repaired":
+			// All deployed readers already open this report by its damage key.
+			l.Kind = "damage"
+			l.Subject = "Repair recorded · " + name
+			l.Body = "The club has recorded a repair for this damage. Open the report to see when the club recorded the repair."
 		case "damage":
 			l.Subject = "Damage reported · " + name
 			l.Body = "The damage report is in the equipment register. Open the report to see what needs attention."

@@ -125,12 +125,14 @@
 {{range .Data.Rows}}
   <p><strong>Damage reported · {{date .CreatedAt}}</strong></p>
   <p class="register-excerpt">{{.Details}}</p>
-  {{if .LaterWork}}
+  {{if .RepairID}}
+  <p><strong>Repaired</strong> · Recorded on {{date .RepairedAt}}.</p>
+  {{else if .LaterWork}}
   <p>Later work was recorded on {{date .Asset.LastWork}}. Check whether it addressed this damage.</p>
   {{else}}
   <p><strong>Check this item before lending it.</strong> There is no later inspection or maintenance on record.</p>
   {{end}}
-  <p><a href="/faults/{{.ID}}" target="_blank" rel="noopener">Open the latest report in a new tab</a></p>
+  <p><a href="/faults/{{.ID}}" target="_blank" rel="noopener">Open the report in a new tab</a></p>
 {{else}}
   <p>No damage reports are visible for this item.</p>
 {{end}}
