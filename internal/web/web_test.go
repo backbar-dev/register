@@ -348,6 +348,65 @@ func TestBookingURLOnlyCarriesSeededAvailableDinghies(t *testing.T) {
 	}
 }
 
+func TestTakenSessionSnapshotIsCanonicalAndBounded(t *testing.T) {
+	zone, err := config.Zone("Australia/Melbourne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, time.January, 30, 12, 30, 0, 0, zone)
+	asset := store.Asset{ID: "SBSC-DGY-011", Reserved: []store.Slot{
+		{Boat: "SBSC-DGY-011", Day: "2027-01-30", Session: "Morning"}, // started
+		{Boat: "SBSC-DGY-011", Day: "2027-01-30", Session: "Afternoon"},
+		{Boat: "SBSC-DGY-31", Day: "2027-01-31", Session: "Morning"}, // another boat
+		{Boat: "SBSC-DGY-011", Day: "2027-01-31", Session: "Morning"},
+		{Boat: "SBSC-DGY-011", Day: "2027-01-31", Session: "Afternoon"},
+		{Boat: "SBSC-DGY-011", Day: "2027-02-06", Session: "Morning"},
+		{Boat: "SBSC-DGY-011", Day: "2027-02-06", Session: "Morning"}, // duplicate
+		{Boat: "SBSC-DGY-011", Day: "2027-02-06", Session: "Afternoon"},
+		{Boat: "SBSC-DGY-011", Day: "2027-02-07", Session: "Morning"},
+		{Boat: "SBSC-DGY-011", Day: "2027-02-07", Session: "Afternoon"},
+		{Boat: "SBSC-DGY-011", Day: "2027-02-13", Session: "Morning"}, // outside window
+		{Boat: "SBSC-DGY-011", Day: "2027-02-01", Session: "Morning"}, // weekday
+		{Boat: "SBSC-DGY-011", Day: "2027-02-07", Session: "Night"},
+	}}
+	want := "20270130A-20270131M-20270131A-20270206M-20270206A-20270207M-20270207A"
+	if got := takenSessionSnapshot(asset, now); got != want {
+		t.Fatalf("snapshot = %q, want %q", got, want)
+	}
+}
+
+func TestDemoBookingURLCarriesOnlyCurrentSeededSnapshot(t *testing.T) {
+	zone, err := config.Zone("Australia/Melbourne")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2027, time.January, 30, 12, 30, 0, 0, zone)
+	f := fixture(t, nativeSite, demoDataset(t, generationAfter), func(d *Deps) {
+		d.Store.WithClock(func() time.Time { return now })
+	})
+	s, err := New(Deps{Config: config.Config{PublicURL: demoOrigin, Zone: zone}, Store: f.store, Site: nativeSite})
+	if err != nil {
+		t.Fatal(err)
+	}
+	asset := store.Asset{
+		ID: "SBSC-DGY-011", CategoryID: "dinghy", Baseline: true, Condition: "Good",
+		Reserved: []store.Slot{{Boat: "SBSC-DGY-011", Day: "2027-02-06", Session: "Morning"}},
+	}
+	want := "https://bookings.demo.backbar.run/bookings?dinghy=SBSC-DGY-011&taken=20270206M"
+	if got := s.demoBookingURL(asset); got != want {
+		t.Fatalf("demo booking URL = %q, want %q", got, want)
+	}
+	asset.Baseline = false
+	if got := s.demoBookingURL(asset); got != "" {
+		t.Fatalf("non-seeded booking URL = %q, want empty", got)
+	}
+	asset.Baseline = true
+	s.cfg.PublicURL = origin
+	if got := s.demoBookingURL(asset); got != "" {
+		t.Fatalf("non-demo booking URL = %q, want empty", got)
+	}
+}
+
 func TestRegisterMemberAndAdminFlows(t *testing.T) {
 	testkit.SkipInMutationRun(t)
 	f := fixture(t, nativeSite)

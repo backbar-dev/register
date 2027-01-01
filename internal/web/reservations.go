@@ -13,6 +13,7 @@ import (
 
 type sailingView struct {
 	ID, Boat, Name, Day, Label, Session, Hours, Location, Condition, Unavailable string
+	BookingURL                                                                   string
 	Reserved                                                                     bool
 }
 
@@ -86,6 +87,7 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 	}
 	if slot, a, ok := s.requestedSlot(fields, c); ok {
 		review := s.sailing(a, slot)
+		review.BookingURL = s.demoBookingURL(a)
 		switch {
 		case message != "":
 			review.Unavailable = message

@@ -3,6 +3,14 @@
 {{end}}
 
 {{define "register-links"}}
+{{if and .Site.ClubVisit (or .AssetPage .ReservationPage)}}
+<nav aria-label="Equipment" class="register-subnav register-task-links">
+  <a href="{{.CatalogueURL}}">Catalogue</a>
+  {{if .AssetPage}}<a href="/reservations">My reservations</a>
+  {{else}}<a href="/assets?category=dinghy&amp;status=Available">Find a dinghy</a>{{end}}
+  {{if .Identity.HasRole .Site.AdminRole}}<a href="/admin">Manage</a>{{end}}
+</nav>
+{{else}}
 <nav aria-label="Equipment Log pages" class="register-subnav">
   <a href="/loans">{{if .Identity.HasRole .Site.AdminRole}}Loans{{else}}My loans{{end}}</a>
   <a href="/faults">Damage reports</a>
@@ -14,6 +22,7 @@
   <a href="/locations">Locations</a>
   {{end}}
 </nav>
+{{end}}
 {{end}}
 
 {{define "page-links"}}

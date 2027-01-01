@@ -149,20 +149,25 @@ func (s *Store) Reservations(ctx context.Context, scope ownership.Scope) ([]Rese
 	}, append(args, timestamp(s.SailingNow(time.UTC)), maxSessions)...)
 }
 
-// MarkReserved reads only the slot projection. No account name or private
-// reservation ID ever enters the catalogue.
-func (s *Store) MarkReserved(ctx context.Context, scope ownership.Scope, assets []Asset, zone *time.Location) error {
-	cond, args, err := scope.Where("reserved_sessions")
+// ReservedSessions reads the same public calendar for the catalogue and
+// the demonstration's Club mail. It carries no owner or cancellation ID.
+func (s *Store) ReservedSessions(ctx context.Context, scope ownership.Scope, now time.Time) ([]Slot, error) {
+	cond, args, err := scope.WhereContext(ctx, "reserved_sessions")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	now := s.SailingNow(zone)
-	slots, err := queryList(ctx, s.db, `/* scan: at most 80 sessions per demo reset */
+	return queryList(ctx, s.db, `/* scan: at most 80 sessions per demo reset */
  SELECT asset_id,day,session FROM reserved_sessions WHERE `+cond+` AND day >= ? ORDER BY day,session DESC LIMIT ?`, func(rows *sql.Rows) (Slot, error) {
 		var v Slot
 		err := rows.Scan(&v.Boat, &v.Day, &v.Session)
 		return v, err
 	}, append(args, now.Format(time.DateOnly), maxSessions)...)
+
+}
+
+func (s *Store) MarkReserved(ctx context.Context, scope ownership.Scope, assets []Asset, zone *time.Location) error {
+	now := s.SailingNow(zone)
+	slots, err := s.ReservedSessions(ctx, scope, now)
 	if err != nil {
 		return err
 	}

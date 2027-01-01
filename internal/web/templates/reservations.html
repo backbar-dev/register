@@ -12,7 +12,7 @@
 
   {{if $v.Error}}<p class="register-error reservation-error" role="alert">{{$v.Error}}</p>{{end}}
 
-  <p class="reservation-demo-note">Anyone using this demo account can cancel its reservations. The demo resets every 12 hours.</p>
+  <p class="reservation-demo-note" role="note">Fictional details only. Anyone using this account can cancel. The demo resets every 12 hours.</p>
   {{with $v.Review}}
   <section class="reservation-review" aria-labelledby="reservation-review-title">
     <div class="reservation-review-title">
@@ -28,7 +28,7 @@
     <p class="reservation-unavailable" id="reservation-receipt" role="status" tabindex="-1">{{.Unavailable}}</p>
     {{else if .Reserved}}
     <div class="reservation-action">
-      <p class="status status--success" id="reservation-receipt" role="status" tabindex="-1">Dinghy reserved for this account.</p>
+      <p class="status status--success" id="reservation-receipt" role="status" tabindex="-1" data-reserved="{{.Boat}}/{{.Day}}/{{.Session}}">Dinghy reserved for this account.</p>
     </div>
     {{else}}
     <form class="reservation-action" method="post" action="/reservations"
@@ -58,7 +58,7 @@
     </details>
     {{end}}
     <div class="reservation-change">
-      {{if not .Reserved}}<a href="https://bookings.demo.backbar.run/bookings?dinghy={{.Boat}}" rel="noreferrer">Choose another time</a>{{end}}
+      {{if and .BookingURL (not .Reserved)}}<a href="{{.BookingURL}}" rel="noreferrer">Choose another time</a>{{end}}
       <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a>
     </div>
   </section>
@@ -72,7 +72,7 @@
       {{if or $v.Review $v.Bookings}}
       <a class="button button--quiet" href="https://southbay.backbar.run/handbook/booking-club-boats/" rel="noreferrer">Gear checklist</a>
       {{else}}
-      <a class="button button--quiet" href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Plan an outing</a>
+      <a class="button button--quiet" href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Save a plan only</a>
       {{end}}
     </div>
     {{if $v.Cancelled}}<p class="status status--success" role="status" tabindex="-1" id="reservation-receipt">Reservation cancelled.</p>{{end}}

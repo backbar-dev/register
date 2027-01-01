@@ -859,6 +859,11 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
 @media (max-width: 27rem) {
   .register-account .demo-switch { width: 100%; }
 }
+/* Keep the demo account and the way back compact on a phone. */
+.register-task-account, .register-task-account .demo-switch { font-size: var(--text-sm); }
+.register-task-account .demo-switch { width: auto; padding: 0; border: 0; text-decoration: underline; }
+.register-task-account { margin-block-end: 0; }
+.register-subnav.register-task-links { display: flex; gap: 0 var(--space-4); margin-block-end: var(--space-3); }
 .register-role { font-size: .875rem; font-weight: 600; }
 .menu .menu-who {
   position: relative;

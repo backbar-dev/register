@@ -3,13 +3,16 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/ownership"
 
+	"github.com/backbar-dev/register/internal/config"
 	"github.com/backbar-dev/register/internal/store"
 )
 
@@ -189,6 +192,7 @@ type assetView struct {
 	Alternatives []store.Asset
 	Search       string
 	ReturnID     string
+	Taken        string
 	Asset        store.Asset
 	Error        string
 }
@@ -214,7 +218,40 @@ func (v assetView) BookingURL() string {
 	if !a.SailingDinghy() || a.Status() != "Available" {
 		return ""
 	}
-	return "https://bookings.demo.backbar.run/bookings?dinghy=" + url.QueryEscape(a.ID)
+	bookingURL := "https://bookings.demo.backbar.run/bookings?dinghy=" + url.QueryEscape(a.ID)
+	if v.Taken != "" {
+		bookingURL += "&taken=" + url.QueryEscape(v.Taken)
+	}
+	return bookingURL
+}
+
+// Only the eight possible weekend sessions in the rolling fortnight
+// can enter the snapshot. Sort by start time (M comes before A).
+func takenSessionSnapshot(a store.Asset, now time.Time) string {
+	var times []time.Time
+	for _, slot := range a.Reserved {
+		if slot.Boat == a.ID && slot.Offered(now) {
+			start, _, _ := slot.Times(now.Location())
+			times = append(times, start)
+		}
+	}
+	slices.SortFunc(times, time.Time.Compare)
+	var parts []string
+	for _, start := range slices.Compact(times) {
+		session := "M"
+		if start.Hour() >= 12 {
+			session = "A"
+		}
+		parts = append(parts, start.Format("20060102")+session)
+	}
+	return strings.Join(parts, "-")
+}
+
+func (s *Server) demoBookingURL(a store.Asset) string {
+	if s.cfg.PublicURL != config.DemoURL || s.store.DemoGeneration() == "" || !a.SailingDinghy() {
+		return ""
+	}
+	return (assetView{Asset: a, Taken: takenSessionSnapshot(a, s.store.SailingNow(s.zone))}).BookingURL()
 }
 
 // Keep the row the member came from, even when trying a replacement.
@@ -238,7 +275,13 @@ func (v assetView) DamageForm(site Site) formView {
 
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	if a, items, ok := s.assetCatalogue(w, r); ok {
+		if s.site.ClubVisit && a.SailingDinghy() {
+			a.Notes = strings.TrimSuffix(a.Notes, " Bookable by assessed members.")
+		}
 		v := assetView{Asset: a, Search: resultQuery(r, pageNumber(r)), FromKit: s.fromKit(r)}
+		if s.cfg.PublicURL == config.DemoURL && s.store.DemoGeneration() != "" && a.SailingDinghy() {
+			v.Taken = takenSessionSnapshot(a, s.store.SailingNow(s.zone))
+		}
 		if v.FromKit {
 			// A member may need a replacement before a reported fault is assessed.
 			v.Alternatives = otherAvailable(a, items)
@@ -525,14 +568,20 @@ func boatDrawing(a store.Asset) string {
 		return a.CategoryID
 	case "dinghy":
 		if a.Baseline {
-			switch a.Code {
-			case "SBSC-DGY-001", "SBSC-DGY-002", "SBSC-DGY-003", "SBSC-DGY-004", "SBSC-DGY-005", "SBSC-DGY-006":
-				return "single"
-			case "SBSC-DGY-011", "SBSC-DGY-012", "SBSC-DGY-013", "SBSC-DGY-014":
-				return "double"
-			}
+			return trainingFleet(a.Code)
 		}
 		return "dinghy"
 	}
 	return ""
+}
+
+// Only the ten original boats have a known type and fleet number.
+func trainingFleet(code string) string {
+	switch code {
+	case "SBSC-DGY-001", "SBSC-DGY-002", "SBSC-DGY-003", "SBSC-DGY-004", "SBSC-DGY-005", "SBSC-DGY-006":
+		return "single"
+	case "SBSC-DGY-011", "SBSC-DGY-012", "SBSC-DGY-013", "SBSC-DGY-014":
+		return "double"
+	}
+	return "dinghy"
 }
