@@ -14,8 +14,10 @@ import (
 func TestMigrationsKeepData(t *testing.T) {
 	testkit.Migrations(t, Migrations(), testkit.MigrationOptions{
 		Decisions: "../../design-docs/_index.md",
-		Seed: func(t *testing.T, db *sql.DB, _ []string, next string) {
-			if next != "0003_seed_catalogue.sql" {
+		Seed: func(t *testing.T, db *sql.DB, applied []string, _ string) {
+			// The first migration creates loans. Every later migration
+			// should run against a valid outstanding loan.
+			if len(applied) == 0 {
 				return
 			}
 			// Generated timestamps need not satisfy due_at > created_at.
