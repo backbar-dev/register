@@ -1,11 +1,12 @@
 {{define "content"}}
-<div class="page-head page-head--display">
-  <div>
+<div class="page-head page-head--display register-home-head">
+  <div class="register-home-copy">
     <p class="register-club">{{.Site.Organisation}}</p>
     <h1>Equipment Log</h1>
     <p class="lede">Find club equipment, check its condition and availability, or report damage.</p>
     <p class="actions"><a class="button button--primary" href="/assets">Open the catalogue{{template "icon-arrow"}}</a></p>
   </div>
+  {{template "yard-dinghy" .}}
 </div>
 {{if not .Site.ClubVisit}}<p>The catalogue is for signed-in members. Please use fictional information only.</p>{{end}}
 {{end}}
