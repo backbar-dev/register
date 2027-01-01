@@ -73,16 +73,20 @@ type view struct {
 	SwitchLink any // Rendered by Circuit, like FrameTag.
 	BuiltURL   string
 	// Path is the request's path, so the menu can mark the current page.
-	Path  string
-	Title string
-	Data  any
+	Path                       string
+	Title                      string
+	Data                       any
+	AssetPage, ReservationPage bool
 }
 
 func (s *Server) newView(r *http.Request, title string, data any) view {
 	id, ok := gateway.From(r.Context())
 	v := view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data, FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL()}
-	// Offer the demo switch on the two landing pages, away from unsaved forms.
-	if ok && s.site.ClubVisit && (v.Path == "/assets" || v.Path == "/admin") {
+	// The reservation review has no editable fields. Keep the account
+	// switch on the task and its POST result, away from editing pages.
+	_, v.AssetPage = data.(assetView)
+	_, v.ReservationPage = data.(reservationsView)
+	if ok && s.site.ClubVisit && (v.Path == "/assets" || v.Path == "/admin" || v.AssetPage || v.ReservationPage) {
 		v.SwitchLink = s.frame.SwitchLink(id)
 	}
 	return v

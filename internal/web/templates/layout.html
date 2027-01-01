@@ -88,12 +88,12 @@
 {{if $clubMail}}<a class="cm-skip" href="#main">Skip to content</a>
 {{template "south-bay-reader" .}}{{end}}<main class="page"{{if $clubMail}} id="main" tabindex="-1"{{end}}>
 {{if .SwitchLink}}
-<div class="register-account">
-  <span>Signed in as <strong>{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</strong></span>
+<div class="register-account{{if or .AssetPage .ReservationPage}} register-task-account{{end}}">
+  <span>{{if not (or .AssetPage .ReservationPage)}}Signed in as {{end}}<strong>{{if .Identity.HasRole .Site.AdminRole}}Administrator{{else}}Member{{end}}</strong></span>
   {{.SwitchLink}}
 </div>
 {{end}}
-{{if .Site.ClubVisit}}<p class="hint" role="note">Everyone can see what you enter. Use fictional details only. The demo resets every 12 hours.</p>{{end}}
+{{if and .Site.ClubVisit (not .ReservationPage)}}<p class="hint" role="note">Everyone can see what you enter. Use fictional details only. The demo resets every 12 hours.</p>{{end}}
 {{template "content" .}}
 </main>
 <footer class="footer">

@@ -46,3 +46,45 @@ func (s *Server) clubLetters(ctx context.Context) ([]clubLetter, error) {
 	}
 	return letters, nil
 }
+
+// Club-wide sailing notices are about a slot, never a person's booking.
+// They disappear on cancellation or at the start of the session, when the
+// three-value review link stops working. At is the advertised sailing time.
+func (s *Server) sailingNotices(ctx context.Context) ([]clubLetter, error) {
+	if s.cfg.PublicURL != config.DemoURL || s.store.DemoGeneration() == "" {
+		return nil, nil
+	}
+	slots, err := s.own.Visible(ctx, "reserved_sessions")
+	if err != nil {
+		return nil, err
+	}
+	now := s.store.SailingNow(s.zone)
+	sessions, err := s.store.ReservedSessions(ctx, slots, now)
+	if err != nil {
+		return nil, err
+	}
+	var notices []clubLetter
+	for _, slot := range sessions {
+		if !slot.Offered(now) {
+			continue
+		}
+		var name string
+		switch trainingFleet(slot.Boat) {
+		case "single":
+			name = "Single-handed training dinghy "
+		case "double":
+			name = "Two-person training dinghy "
+		default:
+			continue
+		}
+		name += slot.Boat[len(slot.Boat)-1:]
+		start, end, _ := slot.Times(s.zone)
+		notices = append(notices, clubLetter{
+			Account: "club", Kind: "reserved", Record: slot.Boat + "/" + slot.Day + "/" + slot.Session,
+			At: start.UnixMilli(), Subject: "Club reservation · " + name,
+			Body: start.Format("Monday 2 January, 3.04 pm") + " to " + end.Format("3.04 pm") +
+				" Melbourne time. Check this session in Register. Only the account that reserved it can cancel.",
+		})
+	}
+	return notices, nil
+}
