@@ -18,6 +18,19 @@ value. At the demo address the first start prepares the same data if the
 database is missing. The command refuses to replace a database. Interrupted
 preparations at `app.db.demo-new` are replaced on the next attempt.
 
+In the shared demo, choose a dinghy, pick a weekend session in Bookings
+and confirm in Register. The link carries only a seeded boat code, local
+date and session. Register checks the next 14 calendar days in Melbourne
+and reserves the slot in its own database. An open loan, retirement or an
+unsafe condition prevents a reservation. A reservation prevents checkout
+and retirement until cancellation or the end of the session.
+
+Members can see taken times. Only the booking account can list or cancel
+its reservations. Everyone using the shared account has those permissions.
+Cancellation deletes the row. Past sessions leave the list at closing time
+and the next 12-hour demo reset removes every row. Ordinary installations
+do not offer reservations.
+
 The demo address also sets `Site.DisablePhotoUploads`. Members can still
 view the catalogue photos and report damage, and administrators can add
 equipment. Both forms refuse attachments before saving. Ordinary

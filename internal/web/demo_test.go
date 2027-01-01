@@ -95,7 +95,7 @@ func TestDemoGuardsEveryChangingRoute(t *testing.T) {
 			}
 		})
 	}
-	if writes != 11 {
+	if writes != 13 {
 		t.Fatalf("review the new set of %d changing routes", writes)
 	}
 

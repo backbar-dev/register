@@ -15,7 +15,7 @@ func TestMigrationsKeepData(t *testing.T) {
 	testkit.Migrations(t, Migrations(), testkit.MigrationOptions{
 		Decisions: "../../design-docs/_index.md",
 		Seed: func(t *testing.T, db *sql.DB, _ []string, next string) {
-			if next != "0003_seed_catalogue.sql" {
+			if next != "0003_seed_catalogue.sql" && next != "0004_reservations.sql" {
 				return
 			}
 			// Generated timestamps need not satisfy due_at > created_at.

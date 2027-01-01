@@ -6,6 +6,7 @@
 <nav aria-label="Equipment Log pages" class="register-subnav">
   <a href="/loans">{{if .Identity.HasRole .Site.AdminRole}}Loans{{else}}My loans{{end}}</a>
   <a href="/faults">Damage reports</a>
+  {{if .Site.ClubVisit}}<a href="/reservations">Reservations</a>{{end}}
   {{if and .Site.ClubVisit (.Identity.HasRole .Site.AdminRole)}}
   <a href="/admin">Manage</a>
   {{else}}

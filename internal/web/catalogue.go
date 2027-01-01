@@ -211,7 +211,7 @@ func (v assetView) AlternativeURL(id string) string {
 // deliberately excludes other equipment and locally added IDs.
 func (v assetView) BookingURL() string {
 	a := v.Asset
-	if !a.Baseline || a.CategoryID != "dinghy" || a.Status() != "Available" {
+	if !a.SailingDinghy() || a.Status() != "Available" {
 		return ""
 	}
 	return "https://bookings.demo.backbar.run/bookings?dinghy=" + url.QueryEscape(a.ID)

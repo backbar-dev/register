@@ -25,31 +25,25 @@ register.{$DOMAIN} {
 	handle @r4 {
 		import role "register" "admin" register:8080
 	}
-	# GET /categories: role user
-	@r5 path /categories
+	# GET /reservations, POST /reservations: role user
+	@r5 path /reservations
 	handle @r5 {
 		import role "register" "user" register:8080
 	}
-	# GET /locations: role user
-	@r6 path /locations
+	# GET /categories: role user
+	@r6 path /categories
 	handle @r6 {
 		import role "register" "user" register:8080
 	}
-	# GET /healthz: public (container health check)
-	@r7 path /healthz
+	# GET /locations: role user
+	@r7 path /locations
 	handle @r7 {
-		# scaffold-lint: open-path -- /healthz: container health check
-		@r7_other not method GET HEAD
-		header @r7_other Allow "GET, HEAD"
-		respond @r7_other 405
-		reverse_proxy register:8080 {
-			import strip_public
-		}
+		import role "register" "user" register:8080
 	}
-	# GET /privacy: public (the privacy policy)
-	@r8 path /privacy
+	# GET /healthz: public (container health check)
+	@r8 path /healthz
 	handle @r8 {
-		# scaffold-lint: open-path -- /privacy: the privacy policy
+		# scaffold-lint: open-path -- /healthz: container health check
 		@r8_other not method GET HEAD
 		header @r8_other Allow "GET, HEAD"
 		respond @r8_other 405
@@ -57,107 +51,123 @@ register.{$DOMAIN} {
 			import strip_public
 		}
 	}
-	# GET /assets: role user
-	@r9 path /assets
+	# GET /privacy: public (the privacy policy)
+	@r9 path /privacy
 	handle @r9 {
-		import role "register" "user" register:8080
+		# scaffold-lint: open-path -- /privacy: the privacy policy
+		@r9_other not method GET HEAD
+		header @r9_other Allow "GET, HEAD"
+		respond @r9_other 405
+		reverse_proxy register:8080 {
+			import strip_public
+		}
 	}
-	# GET /faults: role user
-	@r10 path /faults
+	# GET /assets: role user
+	@r10 path /assets
 	handle @r10 {
 		import role "register" "user" register:8080
 	}
-	# GET /admin: role admin
-	@r11 path /admin
+	# GET /faults: role user
+	@r11 path /faults
 	handle @r11 {
+		import role "register" "user" register:8080
+	}
+	# GET /admin: role admin
+	@r12 path /admin
+	handle @r12 {
 		import role "register" "admin" register:8080
 	}
 	# GET /loans: role user
-	@r12 path /loans
-	handle @r12 {
+	@r13 path /loans
+	handle @r13 {
 		import role "register" "user" register:8080
 	}
 	# GET /<$>: public (the landing page)
-	@r13 path /
-	handle @r13 {
+	@r14 path /
+	handle @r14 {
 		# scaffold-lint: open-path -- /: the landing page
-		@r13_other not method GET HEAD
-		header @r13_other Allow "GET, HEAD"
-		respond @r13_other 405
+		@r14_other not method GET HEAD
+		header @r14_other Allow "GET, HEAD"
+		respond @r14_other 405
 		reverse_proxy register:8080 {
 			import strip_public
 		}
 	}
 	# GET /admin/inspections/<id>, POST /admin/inspections/<id>: role admin
-	@r14 path /admin/inspections/*
-	handle @r14 {
-		import role "register" "admin" register:8080
-	}
-	# GET /admin/maintenance/<id>, GET /admin/maintenance/<id>/record, POST /admin/maintenance/<id>/record: role admin
-	@r15 path /admin/maintenance/*
+	@r15 path /admin/inspections/*
 	handle @r15 {
 		import role "register" "admin" register:8080
 	}
-	# POST /admin/categories/<id>: role admin
-	@r16 path /admin/categories/*
+	# GET /admin/maintenance/<id>, GET /admin/maintenance/<id>/record, POST /admin/maintenance/<id>/record: role admin
+	@r16 path /admin/maintenance/*
 	handle @r16 {
 		import role "register" "admin" register:8080
 	}
-	# POST /admin/locations/<id>: role admin
-	@r17 path /admin/locations/*
+	# POST /admin/categories/<id>: role admin
+	@r17 path /admin/categories/*
 	handle @r17 {
 		import role "register" "admin" register:8080
 	}
-	# GET /report-damage/<id>, POST /report-damage/<id>: role user
-	@r18 path /report-damage/*
+	# POST /admin/locations/<id>: role admin
+	@r18 path /admin/locations/*
 	handle @r18 {
+		import role "register" "admin" register:8080
+	}
+	# GET /report-damage/<id>, POST /report-damage/<id>: role user
+	@r19 path /report-damage/*
+	handle @r19 {
 		import role "register" "user" register:8080
 	}
 	# GET /admin/assets/<id>/label, GET /admin/assets/<id>/qr, POST /admin/assets/<id>/retire: role admin
-	@r19 path /admin/assets/*
-	handle @r19 {
-		import role "register" "admin" register:8080
-	}
-	# POST /admin/loans/<id>/change, GET /admin/loans/<id>/record, POST /admin/loans/<id>/record: role admin
-	@r20 path /admin/loans/*
+	@r20 path /admin/assets/*
 	handle @r20 {
 		import role "register" "admin" register:8080
 	}
-	# GET /assets/<id>, GET /assets/<id>/photo: role user
-	@r21 path /assets/*
+	# POST /reservations/<id>/cancel: role user
+	@r21 path /reservations/*
 	handle @r21 {
 		import role "register" "user" register:8080
 	}
-	# GET /faults/<id>, GET /faults/<id>/photo: role user
-	@r22 path /faults/*
+	# POST /admin/loans/<id>/change, GET /admin/loans/<id>/record, POST /admin/loans/<id>/record: role admin
+	@r22 path /admin/loans/*
 	handle @r22 {
+		import role "register" "admin" register:8080
+	}
+	# GET /assets/<id>, GET /assets/<id>/photo: role user
+	@r23 path /assets/*
+	handle @r23 {
+		import role "register" "user" register:8080
+	}
+	# GET /faults/<id>, GET /faults/<id>/photo: role user
+	@r24 path /faults/*
+	handle @r24 {
 		import role "register" "user" register:8080
 	}
 	# GET /static/: public (stylesheets, scripts and fonts)
-	@r23 path /static /static/*
-	handle @r23 {
+	@r25 path /static /static/*
+	handle @r25 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts and fonts
-		@r23_other not method GET HEAD
-		header @r23_other Allow "GET, HEAD"
-		respond @r23_other 405
+		@r25_other not method GET HEAD
+		header @r25_other Allow "GET, HEAD"
+		respond @r25_other 405
 		reverse_proxy register:8080 {
 			import strip_public
 		}
 	}
 	# GET /brand/: public (logo and icons)
-	@r24 path /brand /brand/*
-	handle @r24 {
+	@r26 path /brand /brand/*
+	handle @r26 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
-		@r24_other not method GET HEAD
-		header @r24_other Allow "GET, HEAD"
-		respond @r24_other 405
+		@r26_other not method GET HEAD
+		header @r26_other Allow "GET, HEAD"
+		respond @r26_other 405
 		reverse_proxy register:8080 {
 			import strip_public
 		}
 	}
 	# GET /loans/<id>: role user
-	@r25 path /loans/*
-	handle @r25 {
+	@r27 path /loans/*
+	handle @r27 {
 		import role "register" "user" register:8080
 	}
 	# Any path the app did not register: answered 404 by Caddy, so nothing

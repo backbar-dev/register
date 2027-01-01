@@ -17,6 +17,8 @@ This page is generated from the app's declaration (`backbar.yaml`) and its code.
 | Loans (`loans`) | The person who added the record, and everyone who holds the Administrator role | Everyone who holds the Administrator role | Administrators, on behalf of the person they name |
 | Equipment on loan (`availability`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 | Equipment condition (`equipment_condition`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
+| Dinghy reservations (`reservations`) | Only the person who added the record | Only the person who added the record | Everyone who is signed in |
+| Taken dinghy sessions (`reserved_sessions`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 | Damage reports (`faults`) | The person who added the record, and everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the user role |
 | Inspections and maintenance (`inspections`) | Everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 
@@ -36,6 +38,7 @@ A break-glass card and a device on the organisation's network name nobody, so th
 | Locations | Locations are shown with equipment in the workspace catalogue. |
 | Equipment on loan | Lists equipment on loan within this copy, without dates or member details. |
 | Equipment condition | Members need to know the equipment's condition. Inspection and maintenance notes stay private to administrators. |
+| Taken dinghy sessions | This read-only view shows members which boat, day and session are taken. No account or reservation identifiers. |
 
 ## Reading across everyone's records
 

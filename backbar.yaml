@@ -45,6 +45,8 @@ routes:
   - { path: /locations, methods: [GET], who: user }
   - { path: /privacy, methods: [GET], who: public }
   - { path: /report-damage/**, methods: [GET, POST], who: user }
+  - { path: /reservations, methods: [GET, POST], who: user }
+  - { path: /reservations/**, methods: [POST], who: user }
   - { path: /static/**, methods: [GET], who: public }
 circuit:
   records:
@@ -106,6 +108,18 @@ circuit:
       read: public
       change: role:admin
       reason: Members need to know the equipment's condition. Inspection and maintenance notes stay private to administrators.
+    # Only the account that reserved a dinghy can see or cancel its reservation.
+    - table: reservations
+      label: Dinghy reservations
+      read: private
+      change: private
+      owner: owner
+      reason: A signed-in account reserves its own session. The shared demo clears all reservations at reset.
+    - table: reserved_sessions
+      label: Taken dinghy sessions
+      read: public
+      change: role:admin
+      reason: This read-only view shows members which boat, day and session are taken. No account or reservation identifiers.
     # Members can report damage, and the reporter and administrators can see the report.
     - table: faults
       label: Damage reports

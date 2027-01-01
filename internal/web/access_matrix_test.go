@@ -86,6 +86,11 @@ var matrixActions = map[string]testkit.Action{
 	"inspection.edit":        testkit.OnRecord("inspections", matrixChange("/admin/inspections/", "", func(string) url.Values { return matrixInspection("An inspection was corrected.") })),
 	"inspection.edit-form":   testkit.OnRecord("inspections", matrixRecord("/admin/inspections/", "")),
 	"inspection.list":        testkit.OnRecord("assets", matrixRecord("/admin/maintenance/", "")),
+	"reservation.list":       testkit.List("reservations", matrixGet("/reservations")),
+	"reservation.create": testkit.Create("reservations", func(marker string) *http.Request {
+		return form("/reservations", url.Values{"dinghy": {"SBSC-DGY-001"}, "day": {"2027-01-09"}, "session": {"Morning"}})
+	}),
+	"reservation.cancel": testkit.OnRecord("reservations", matrixChange("/reservations/", "/cancel", func(string) url.Values { return nil })),
 }
 
 func TestRegisterMatrixRows(t *testing.T) {

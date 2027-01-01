@@ -1,0 +1,80 @@
+{{define "content"}}
+{{$v := .Data}}
+{{template "register-links" .}}
+<div class="register-reservations">
+  <header class="reservation-heading">
+    <div class="reservation-heading-copy">
+      <p class="reservation-kicker">South Bay Sailing Club</p>
+      <h1>{{if $v.Review}}Reserve a dinghy{{else}}Dinghy reservations{{end}}</h1>
+    </div>
+    {{template "yard-dinghy" .}}
+  </header>
+
+  {{if $v.Error}}<p class="register-error reservation-error" role="alert">{{$v.Error}}</p>{{end}}
+
+  <p class="reservation-demo-note">Anyone using this demo account can cancel its reservations. The demo resets every 12 hours.</p>
+  {{with $v.Review}}
+  <section class="reservation-review" aria-labelledby="reservation-review-title">
+    <div class="reservation-review-title">
+      <p class="reservation-kicker">Your session</p>
+      <h2 id="reservation-review-title">{{.Label}} · {{.Session}}</h2>
+    </div>
+    <dl class="reservation-facts">
+      <dt>Dinghy</dt><dd><a href="/assets/{{.Boat}}">{{.Name}}</a> <code>{{.Boat}}</code></dd>
+      <dt>Time</dt><dd>{{.Hours}}</dd>
+      <dt>Meet at</dt><dd>{{.Location}}</dd>
+    </dl>
+    {{if .Unavailable}}
+    <p class="reservation-unavailable" role="status">{{.Unavailable}}</p>
+    {{else}}
+    <form class="reservation-action" method="post" action="/reservations">
+      <input type="hidden" name="dinghy" value="{{.Boat}}">
+      <input type="hidden" name="day" value="{{.Day}}">
+      <input type="hidden" name="session" value="{{.Session}}">
+      <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">
+      <button class="button button--primary" type="submit">Reserve dinghy</button>
+    </form>
+    {{end}}
+    <div class="reservation-change">
+      <a href="https://bookings.demo.backbar.run/bookings?dinghy={{.Boat}}" rel="noreferrer">Choose another time</a>
+      <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a>
+    </div>
+  </section>
+  {{end}}
+
+  <section class="reservation-list" aria-labelledby="reservation-list-title">
+    <div class="reservation-section-head">
+      <div>
+        <h2 id="reservation-list-title">My reservations</h2>
+      </div>
+      <a class="button button--quiet" href="https://bookings.demo.backbar.run/bookings" rel="noreferrer">Plan an outing</a>
+    </div>
+    {{if $v.Bookings}}
+    <ul class="reservation-items">
+      {{range $v.Bookings}}
+      <li class="reservation-item">
+        <div class="reservation-item-detail">
+          <h3><a href="/assets/{{.Boat}}">{{.Name}}</a></h3>
+          <p class="reservation-code"><code>{{.Boat}}</code> · Reserved</p>
+          <dl class="reservation-facts reservation-item-facts">
+            <dt>When</dt><dd>{{.Label}} · {{.Session}}</dd>
+            <dt>Time</dt><dd>{{.Hours}}</dd>
+            <dt>Meet at</dt><dd>{{.Location}}</dd>
+          </dl>
+        </div>
+        <form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel">
+          <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">
+          <button class="button button--quiet" type="submit" aria-label="Cancel reservation for {{.Name}} on {{.Label}}, {{.Session}}">Cancel reservation</button>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="reservation-empty">
+      <p>You have no reservations yet.</p>
+      {{if not $v.Review}}<p><a class="button button--primary" href="/assets?category=dinghy&amp;status=Available">Choose a dinghy</a></p>{{end}}
+    </div>
+    {{end}}
+  </section>
+</div>
+{{end}}

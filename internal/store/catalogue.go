@@ -30,6 +30,7 @@ type Asset struct {
 
 	BaselineConditionAt string
 	ConditionUpdated    bool
+	Reserved            []Slot
 	LastWork            time.Time
 }
 
@@ -355,12 +356,16 @@ func (s *Store) RetireAsset(ctx context.Context, grant ownership.Grant, a Asset)
 		return err
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
-		var open bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM loans WHERE asset_id = ? AND returned_at IS NULL)`, a.ID).Scan(&open); err != nil {
+		var open, reserved bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM loans WHERE asset_id = ? AND returned_at IS NULL),
+            EXISTS (SELECT 1 FROM reservations WHERE asset_id = ? AND ends_at > ?)`, a.ID, a.ID, timestamp(parseTime(s.now()))).Scan(&open, &reserved); err != nil {
 			return err
 		}
 		if open {
 			return Sentence("Record the return before retiring this equipment.")
+		}
+		if reserved {
+			return ErrReserved
 		}
 		if a.Baseline {
 			_, err := tx.ExecContext(ctx, `INSERT INTO assets VALUES (?, ?, '', '', '', '', '', 1, NULL)
