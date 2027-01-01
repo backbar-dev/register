@@ -158,12 +158,72 @@ func TestReservationHTTPJourney(t *testing.T) {
 	if strings.Contains(ownerPage.Body.String(), id) {
 		t.Fatal("cancelled reservation remains in the owner's list")
 	}
+	loanPath := "/admin/loans/" + boat + "/record"
+	revision := checkoutRevision(t, f.get(loanPath, taylor))
 	retried := f.request(post(), alex)
 	expect(t, retried, 303)
 	ownerPage = f.get("/reservations", alex)
 	newAction := regexp.MustCompile(`action="/reservations/([^/]+)/cancel"`).FindStringSubmatch(ownerPage.Body.String())
 	if len(newAction) != 2 || newAction[1] == id {
 		t.Fatalf("retry after cancellation did not get a fresh reservation ID: %q", newAction)
+	}
+	rebookedID := newAction[1]
+
+	loanForm := f.get(loanPath, taylor)
+	expect(t, loanForm, 422, "This dinghy has a reservation")
+	if strings.Contains(loanForm.Body.String(), `action="/admin/loans/`+boat+`/record"`) || strings.Contains(loanForm.Body.String(), "Record the loan") {
+		t.Fatal("reserved dinghy's loan form still offers a recording action")
+	}
+
+	// A reservation arrived while the desk had this loan form open.
+	draft := f.request(demoForm(loanPath, url.Values{
+		"demo_generation": {generationAfter},
+		"borrower":        {"member@example.com"}, "loan_revision": {revision},
+		"due_date": {"2027-02-01"}, "due_time": {"10:00"}, "notes": {"Rig at the shed"},
+	}), taylor)
+	expect(t, draft, 422, "This dinghy has a reservation", "Rig at the shed", "Available alternatives", "Check again")
+	if strings.Contains(draft.Body.String(), `value="save"`) {
+		t.Fatal("the stale loan form still offered to save")
+	}
+
+	inspection := demoForm("/admin/maintenance/"+boat+"/record", url.Values{
+		"demo_generation": {generationAfter},
+		"kind":            {"Maintenance"},
+		"condition":       {"Needs attention"},
+		"details":         {"A crack was found during the check."},
+		"work_date":       {"2027-01-30"},
+		"work_time":       {"12:00"},
+	})
+	inspected := f.request(inspection, taylor)
+	expect(t, inspected, 303)
+
+	ownerPage = f.get("/reservations", alex)
+	expect(t, ownerPage, 200, "Needs attention")
+	bookedAction := regexp.MustCompile(`action="/reservations/([^/]+)/cancel"`).FindStringSubmatch(ownerPage.Body.String())
+	if len(bookedAction) != 2 || bookedAction[1] != rebookedID {
+		t.Fatalf("inspection changed the owner's reservation ID: %q", bookedAction)
+	}
+	oldReview := f.get(query(nextSaturday, "Morning"), alex)
+	expect(t, oldReview, 200, "already reserved")
+	if strings.Contains(oldReview.Body.String(), reserveForm) {
+		t.Fatal("old review offered another reservation after the dinghy needed attention")
+	}
+
+	retryAfterInspection := f.request(post(), alex)
+	expect(t, retryAfterInspection, 303)
+	if retryAfterInspection.Header().Get("Location") != "/reservations" || count() != 1 {
+		t.Fatal("retry after inspection changed the existing reservation")
+	}
+	ownerPage = f.get("/reservations", alex)
+	bookedAction = regexp.MustCompile(`action="/reservations/([^/]+)/cancel"`).FindStringSubmatch(ownerPage.Body.String())
+	if len(bookedAction) != 2 || bookedAction[1] != rebookedID {
+		t.Fatalf("retry after inspection changed the private reservation ID: %q", bookedAction)
+	}
+
+	newSlot := f.request(demoForm("/reservations", fields("2027-02-07", "Morning")), jamie)
+	expect(t, newSlot, 422, "This dinghy is no longer available")
+	if count() != 1 {
+		t.Fatal("inspection-locked dinghy acquired a second reservation")
 	}
 
 	// A form held over the demo reset cannot create or cancel a reservation.

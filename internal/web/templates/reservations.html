@@ -57,10 +57,12 @@
           <h3><a href="/assets/{{.Boat}}">{{.Name}}</a></h3>
           <p class="reservation-code"><code>{{.Boat}}</code> · Reserved</p>
           <dl class="reservation-facts reservation-item-facts">
+            <dt>Condition</dt><dd>{{if .Unavailable}}{{template "status" .Unavailable}}{{else}}{{.Condition}}{{end}}</dd>
             <dt>When</dt><dd>{{.Label}} · {{.Session}}</dd>
             <dt>Time</dt><dd>{{.Hours}}</dd>
             <dt>Meet at</dt><dd>{{.Location}}</dd>
           </dl>
+          {{if .Unavailable}}<p class="reservation-unavailable">This dinghy can’t go out. <a href="/assets?category=dinghy&amp;status=Available">Find another dinghy</a></p>{{end}}
         </div>
         <form class="reservation-cancel" method="post" action="/reservations/{{.ID}}/cancel">
           <input type="hidden" name="demo_generation" value="{{$v.DemoGeneration}}">

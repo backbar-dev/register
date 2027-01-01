@@ -299,7 +299,7 @@ func equipmentSeries(a store.Asset) string {
 
 // Reuse the catalogue snapshot in code order, preferring the same location.
 func alternatives(a store.Asset, items []store.Asset) []store.Asset {
-	if a.Status() == "Available" {
+	if a.AvailableForLoan() {
 		return nil
 	}
 	return otherAvailable(a, items)
@@ -313,7 +313,7 @@ func otherAvailable(a store.Asset, items []store.Asset) []store.Asset {
 	var matches []store.Asset
 	for _, near := range []bool{true, false} {
 		for _, item := range items {
-			if item.ID == a.ID || item.CategoryID != a.CategoryID || item.Status() != "Available" {
+			if item.ID == a.ID || item.CategoryID != a.CategoryID || !item.AvailableForLoan() {
 				continue
 			}
 			sameLocation := item.LocationID == a.LocationID

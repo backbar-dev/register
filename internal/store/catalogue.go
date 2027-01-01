@@ -47,6 +47,12 @@ func (a Asset) Status() string {
 	}
 }
 
+// AvailableForLoan excludes equipment already promised for a session.
+// The same dinghy can still be booked for other times.
+func (a Asset) AvailableForLoan() bool {
+	return a.Status() == "Available" && len(a.Reserved) == 0
+}
+
 type Lookup struct {
 	ID, Name string
 	Baseline bool

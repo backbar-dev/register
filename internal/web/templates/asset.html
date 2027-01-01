@@ -45,7 +45,7 @@
   {{if $a.HasPhoto}}<section aria-label="Equipment photo">
     <img class="register-photo" src="/assets/{{$a.ID}}/photo" alt="Photograph of {{$a.Name}}">
   </section>{{end}}
-  {{if or .Data.FromKit (ne $a.Status "Available")}}
+  {{if or .Data.FromKit (not $a.AvailableForLoan)}}
   <section class="alternatives" aria-labelledby="alternatives-heading">
     <h2 id="alternatives-heading">Other available equipment</h2>
     {{if .Data.Alternatives}}
@@ -73,7 +73,7 @@
 </div>
 {{if .Identity.HasRole .Site.AdminRole}}
 <div class="actions">
-  {{if and (eq $a.Status "Available") (not $a.Reserved)}}<a class="button" href="/admin/loans/{{$a.ID}}/record">Record a loan</a>{{end}}
+  {{if $a.AvailableForLoan}}<a class="button" href="/admin/loans/{{$a.ID}}/record">Record a loan</a>{{end}}
   <a class="button" href="/admin/maintenance/{{$a.ID}}">Maintenance history</a>
   <a class="button" href="/admin/assets/{{$a.ID}}/label">Print asset label</a>
 </div>

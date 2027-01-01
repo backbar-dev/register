@@ -80,6 +80,22 @@ func (s *Store) Reserve(ctx context.Context, grant ownership.Grant, slot Slot, z
 			return ErrSailingClosed
 		}
 		_, end, _ := slot.Times(zone)
+		// One active row per slot. A retry by the same account keeps the
+		// original ID. Another account learns only that the slot is taken.
+		var taken, own bool
+		if err := tx.QueryRowContext(ctx, `SELECT 1, owner = ? FROM reservations
+    WHERE asset_id=? AND day=? AND session=?`, owner, slot.Boat, slot.Day, slot.Session).Scan(&taken, &own); err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		if own {
+			return nil
+		}
+		if taken {
+			return ErrSlotUnavailable
+		}
+
+		// An inspection can change after a successful booking. Only a new
+		// reservation needs to pass the equipment check again.
 		var available bool
 		// A local inspection supersedes the seeded condition only when
 		// recorded at or after the latest baseline inspection, as in Catalogue.
@@ -98,19 +114,6 @@ func (s *Store) Reserve(ctx context.Context, grant ownership.Grant, slot Slot, z
 			return ErrBoatUnavailable
 		}
 
-		// One active row per slot. A retry by the same account keeps the
-		// original ID. Another account learns only that the slot is taken.
-		var taken, own bool
-		if err := tx.QueryRowContext(ctx, `SELECT 1, owner = ? FROM reservations
-    WHERE asset_id=? AND day=? AND session=?`, owner, slot.Boat, slot.Day, slot.Session).Scan(&taken, &own); err != nil && err != sql.ErrNoRows {
-			return err
-		}
-		if own {
-			return nil
-		}
-		if taken {
-			return ErrSlotUnavailable
-		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO reservations (id,owner,asset_id,day,session,ends_at) VALUES (?,?,?,?,?,?)`, id, owner, slot.Boat, slot.Day, slot.Session, timestamp(end))
 		return err
 	})

@@ -12,7 +12,7 @@ import (
 )
 
 type sailingView struct {
-	ID, Boat, Name, Day, Label, Session, Hours, Location, Unavailable string
+	ID, Boat, Name, Day, Label, Session, Hours, Location, Condition, Unavailable string
 }
 
 type reservationsView struct {
@@ -24,7 +24,7 @@ type reservationsView struct {
 func (s *Server) sailing(a store.Asset, slot store.Slot) sailingView {
 	start, end, _ := slot.Times(s.zone)
 	return sailingView{
-		Boat: a.ID, Name: a.Name, Location: a.Location, Day: slot.Day, Label: start.Format("Monday 2 January"), Session: slot.Session,
+		Boat: a.ID, Name: a.Name, Location: a.Location, Condition: a.Condition, Day: slot.Day, Label: start.Format("Monday 2 January"), Session: slot.Session,
 		Hours: start.Format("3.04 pm") + " to " + end.Format("3.04 pm") + " Melbourne time",
 	}
 }
@@ -75,6 +75,9 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 		}
 		item := s.sailing(a, row.Slot)
 		item.ID = row.ID
+		if a.Status() != "Available" {
+			item.Unavailable = a.Status()
+		}
 		v.Bookings = append(v.Bookings, item)
 	}
 	if slot, a, ok := s.requestedSlot(fields, c); ok {
@@ -83,10 +86,10 @@ func (s *Server) showReservations(w http.ResponseWriter, r *http.Request, fields
 		case message != "":
 			review.Unavailable = message
 			v.Error = ""
-		case a.Status() != "Available":
-			review.Unavailable = string(store.ErrBoatUnavailable)
 		case slices.ContainsFunc(rows, func(row store.Reservation) bool { return row.Slot == slot }):
 			review.Unavailable = "Your account has already reserved this session."
+		case a.Status() != "Available":
+			review.Unavailable = string(store.ErrBoatUnavailable)
 		case slices.Contains(a.Reserved, slot):
 			review.Unavailable = string(store.ErrSlotUnavailable)
 		}

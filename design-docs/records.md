@@ -17,7 +17,7 @@ This page is generated from the app's declaration (`backbar.yaml`) and its code.
 | Loans (`loans`) | The person who added the record, and everyone who holds the Administrator role | Everyone who holds the Administrator role | Administrators, on behalf of the person they name |
 | Equipment on loan (`availability`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 | Equipment condition (`equipment_condition`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
-| Dinghy reservations (`reservations`) | Only the person who added the record | Only the person who added the record | Everyone who is signed in |
+| Dinghy reservations (`reservations`) | Only the person who added the record | Only the person who added the record | Everyone who holds the user role |
 | Taken dinghy sessions (`reserved_sessions`) | Everyone who can open the page | Everyone who holds the Administrator role | Everyone who holds the Administrator role |
 | Damage reports (`faults`) | The person who added the record, and everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the user role |
 | Inspections and maintenance (`inspections`) | Everyone who holds the Administrator role | Everyone who holds the Administrator role | Everyone who holds the Administrator role |

@@ -113,6 +113,7 @@ circuit:
       label: Dinghy reservations
       read: private
       change: private
+      create: role:user
       owner: owner
       reason: A signed-in account reserves its own session. The shared demo clears all reservations at reset.
     - table: reserved_sessions
