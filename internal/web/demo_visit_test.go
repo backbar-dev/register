@@ -95,10 +95,10 @@ func TestClubReservationVisit(t *testing.T) {
 		r := demoForm("/reservations", fields)
 		r.Header.Set("HX-Request", "true")
 		w := demo.request(r, alex)
-		expect(t, w, 200, `data-reserved="SBSC-DGY-003/2027-01-02/Morning"`, "Your dinghy is reserved", "See other times", "Gear checklist")
+		expect(t, w, 200, `data-reserved="SBSC-DGY-003/2027-01-02/Morning"`, "Your dinghy is reserved", "See other times", "Gear checklist", `data-switch-slot="SBSC-DGY-003/2027-01-02/Morning"`)
 	}
 	mine := demo.get("/reservations", alex)
-	expect(t, mine, 200, "Switch to administrator", ">Catalogue</a>", "Anyone using this account can cancel.")
+	expect(t, mine, 200, "Switch to administrator", `data-switch-kind="reservations"`, ">Catalogue</a>", "Anyone using this account can cancel.")
 	if strings.Count(mine.Body.String(), "every 12 hours") != 1 {
 		t.Fatal("expected just one shared account notice")
 	}
@@ -128,7 +128,7 @@ func TestClubReservationVisit(t *testing.T) {
 	expect(t, demo.get(page, taylor), 200, expected, "Switch to member")
 	expect(t, demo.get(landing, taylor), 200, expected, "Taken · Sat 2 Jan · Morning", "Switch to member", "Manage")
 	conflict := demo.get("/reservations?dinghy="+boat+"&day="+day+"&session=Morning", taylor)
-	expect(t, conflict, 200, expected, "That session is taken.")
+	expect(t, conflict, 200, expected, "That session is taken.", `data-switch-slot="SBSC-DGY-003/2027-01-02/Morning"`)
 	if strings.Contains(conflict.Body.String(), cancel[2]) || strings.Contains(conflict.Body.String(), "Your dinghy is reserved") {
 		t.Fatal("public session revealed another account's cancellation")
 	}
@@ -155,7 +155,13 @@ func TestClubReservationVisit(t *testing.T) {
 	if remaining := mail(true); len(remaining) != 1 || remaining[0].Record != boat+"/"+day+"/Morning" {
 		t.Fatal("cancelling the newer booking did not leave the earlier one first")
 	}
-	expect(t, demo.request(demoForm(cancel[1], url.Values{"demo_generation": {generationAfter}}), alex), 303)
+	cancelAction := demoForm(cancel[1], url.Values{"demo_generation": {generationAfter}})
+	cancelAction.Header.Set("HX-Request", "true")
+	cancelled := demo.request(cancelAction, alex)
+	expect(t, cancelled, 200, "Reservation cancelled.")
+	if strings.Contains(cancelled.Body.String(), "data-switch-slot") {
+		t.Fatal("role switch would reopen the cancelled sailing")
+	}
 	expect(t, demo.get(landing, taylor), 200, choose)
 	if len(mail(true)) > 0 || strings.Contains(demo.get(page, taylor).Body.String(), "&amp;taken=") {
 		t.Fatal("cancelled session still in club mail or picker")

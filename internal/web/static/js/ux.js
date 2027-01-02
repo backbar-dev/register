@@ -24,6 +24,14 @@
       if (saved.visit !== visit || saved.from === role || !(age >= 0 && age < 300000)) return;
       if (lists.has(saved.kind)) return location.replace(lists.get(saved.kind));
       if (typeof saved.id !== "string") return;
+      if (saved.kind === "reservations") {
+        if (!saved.id) return location.replace("/reservations");
+        const slot = /^(SBSC-DGY-0(?:0[1-6]|1[1-4]))\/(\d{4}-\d{2}-\d{2})\/(Morning|Afternoon)$/.exec(saved.id);
+        if (!slot) return;
+        return location.replace("/reservations?" + new URLSearchParams({
+          dinghy: slot[1], day: slot[2], session: slot[3]
+        }));
+      }
       const record = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(saved.id);
       if (saved.kind === "asset" && (record || /^SBSC-[A-Z0-9]{2,6}-[0-9]{3,6}$/.test(saved.id))) {
         return location.replace("/assets/" + encodeURIComponent(saved.id));
@@ -39,7 +47,12 @@
     } catch { /* The catalogue still works without storage. */ }
 
     function remember() {
-      const value = JSON.stringify({ visit, from: role, kind, id, at: Date.now() });
+      // The panel changes on reserve or cancel without replacing the header.
+      // Carry only a public session. The new account gets its own actions.
+      const current = kind === "reservations"
+        ? document.getElementById("reservation-panel")?.dataset.switchSlot || ""
+        : id;
+      const value = JSON.stringify({ visit, from: role, kind, id: current, at: Date.now() });
       try { sessionStorage.setItem(key, value); } catch { /* Optional. */ }
       return () => {
         try {

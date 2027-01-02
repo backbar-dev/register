@@ -11,7 +11,7 @@
 {{define "content"}}
 {{$v := .Data}}
 {{template "register-links" .}}
-<div id="reservation-panel" class="register-reservations">
+<div id="reservation-panel" class="register-reservations"{{with $v.Review}} data-switch-slot="{{.Boat}}/{{.Day}}/{{.Session}}"{{end}}>
   <header class="reservation-heading">
     <div class="reservation-heading-copy">
       {{if $v.Confirmed}}
