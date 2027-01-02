@@ -225,6 +225,7 @@ func (s *Server) Routes() *router.Router {
 	rt.HandleFunc("GET /admin/maintenance/{id}", admin, s.maintenance)
 	rt.HandleFunc("GET /admin/maintenance/{id}/record", admin, s.inspectionForm)
 	rt.HandleFunc("POST /admin/maintenance/{id}/record", admin, s.demoWrite(s.recordInspection))
+	rt.HandleFunc("POST /admin/maintenance/{id}/repair/{fault}", admin, s.demoWrite(s.recordRepair))
 	rt.HandleFunc("GET /admin/inspections/{id}", admin, s.editInspectionForm)
 	rt.HandleFunc("POST /admin/inspections/{id}", admin, s.demoWrite(s.editInspection))
 

@@ -9,6 +9,7 @@
     "CREATE TABLE baseline_locations (id TEXT PRIMARY KEY, name TEXT NOT NULL)",
     "CREATE TABLE categories (\n    id TEXT PRIMARY KEY,\n    name TEXT NOT NULL COLLATE NOCASE UNIQUE\n)",
     "CREATE TABLE equipment_condition (\n    id TEXT PRIMARY KEY,\n    condition TEXT NOT NULL CHECK (condition IN ('Good', 'Fair', 'Needs attention')),\n    occurred_at TEXT NOT NULL\n)",
+    "CREATE TABLE fault_repairs (\n    id TEXT PRIMARY KEY NOT NULL REFERENCES inspections(id),\n    fault_id TEXT NOT NULL UNIQUE REFERENCES faults(id),\n    recorded_at TEXT NOT NULL\n)",
     "CREATE TABLE faults (\n    id TEXT PRIMARY KEY,\n    asset_id TEXT NOT NULL,\n    reporter TEXT NOT NULL,\n    details TEXT NOT NULL,\n    photo BLOB,\n    created_at TEXT NOT NULL\n)",
     "CREATE TABLE inspections (\n    id TEXT PRIMARY KEY,\n    asset_id TEXT NOT NULL,\n    kind TEXT NOT NULL CHECK (kind IN ('Inspection', 'Maintenance')),\n    condition TEXT NOT NULL CHECK (condition IN ('Good', 'Fair', 'Needs attention')),\n    details TEXT NOT NULL,\n    occurred_at TEXT NOT NULL\n)",
     "CREATE TABLE kit_jobs (\n\tid INTEGER PRIMARY KEY,\n\tkind TEXT NOT NULL,\n\tpayload BLOB NOT NULL,\n\tidem_key TEXT UNIQUE,\n\tstate TEXT NOT NULL CHECK (state IN ('queued', 'running', 'done', 'failed')),\n\tattempts INTEGER NOT NULL DEFAULT 0,\n\tmax_attempts INTEGER NOT NULL,\n\trun_at INTEGER NOT NULL,\n\tlocked_by TEXT,\n\tlocked_until INTEGER,\n\tlast_error TEXT,\n\tcreated_at INTEGER NOT NULL,\n\tupdated_at INTEGER NOT NULL,\n\ttenant TEXT,\n\tephemeral INTEGER NOT NULL DEFAULT 0)",
@@ -43,9 +44,11 @@
     "CREATE TRIGGER baseline_locations_no_insert BEFORE INSERT ON baseline_locations\nBEGIN\n    SELECT RAISE(ABORT, 'the seed catalogue is immutable');\nEND",
     "CREATE TRIGGER baseline_locations_no_update BEFORE UPDATE ON baseline_locations\nBEGIN\n    SELECT RAISE(ABORT, 'the seed catalogue is immutable');\nEND",
     "CREATE TRIGGER insert_retired_asset_without_loan BEFORE INSERT ON assets\nWHEN NEW.retired = 1 AND EXISTS (SELECT 1 FROM loans WHERE asset_id = NEW.id AND returned_at IS NULL)\nBEGIN\n    SELECT RAISE(ABORT, 'asset has an open loan');\nEND",
+    "CREATE TRIGGER keep_repair_type BEFORE UPDATE OF kind, asset_id ON inspections\nWHEN (NEW.kind \u003c\u003e 'Maintenance' OR NEW.asset_id \u003c\u003e OLD.asset_id)\n    AND EXISTS (SELECT 1 FROM fault_repairs WHERE id = OLD.id)\nBEGIN\n    SELECT RAISE(ABORT, 'a repair must remain maintenance');\nEND",
     "CREATE TRIGGER loan_identity_immutable BEFORE UPDATE OF asset_id, borrower, recorded_by ON loans\nWHEN NEW.asset_id \u003c\u003e OLD.asset_id OR NEW.borrower \u003c\u003e OLD.borrower OR NEW.recorded_by \u003c\u003e OLD.recorded_by\nBEGIN\n    SELECT RAISE(ABORT, 'loan identity is immutable');\nEND",
     "CREATE TRIGGER loan_without_reservation BEFORE INSERT ON loans\nWHEN NEW.returned_at IS NULL AND EXISTS (\n    SELECT 1 FROM reservations WHERE asset_id = NEW.asset_id AND ends_at \u003e NEW.created_at\n)\nBEGIN\n    SELECT RAISE(ABORT, 'equipment has a reservation');\nEND",
     "CREATE TRIGGER record_current_condition AFTER INSERT ON inspections\nBEGIN\n    INSERT INTO equipment_condition (id, condition, occurred_at)\n    SELECT asset_id, condition, occurred_at FROM inspections\n    WHERE asset_id = NEW.asset_id ORDER BY occurred_at DESC, id DESC LIMIT 1\n    ON CONFLICT(id) DO UPDATE SET condition = excluded.condition, occurred_at = excluded.occurred_at;\nEND",
+    "CREATE TRIGGER repair_matches_report BEFORE INSERT ON fault_repairs\nWHEN NOT EXISTS (\n    SELECT 1 FROM faults JOIN inspections ON inspections.asset_id = faults.asset_id\n    WHERE faults.id = NEW.fault_id AND inspections.id = NEW.id\n        AND inspections.kind = 'Maintenance'\n)\nBEGIN\n    SELECT RAISE(ABORT, 'repair must be maintenance on the reported equipment');\nEND",
     "CREATE TRIGGER retire_asset_without_loan BEFORE UPDATE OF retired ON assets\nWHEN NEW.retired = 1 AND EXISTS (SELECT 1 FROM loans WHERE asset_id = NEW.id AND returned_at IS NULL)\nBEGIN\n    SELECT RAISE(ABORT, 'asset has an open loan');\nEND",
     "CREATE TRIGGER revise_current_condition AFTER UPDATE OF condition, occurred_at ON inspections\nBEGIN\n    INSERT INTO equipment_condition (id, condition, occurred_at)\n    SELECT asset_id, condition, occurred_at FROM inspections\n    WHERE asset_id = NEW.asset_id ORDER BY occurred_at DESC, id DESC LIMIT 1\n    ON CONFLICT(id) DO UPDATE SET condition = excluded.condition, occurred_at = excluded.occurred_at;\nEND",
     "CREATE TRIGGER show_asset_on_loan AFTER INSERT ON loans\nWHEN NEW.returned_at IS NULL\nBEGIN\n    INSERT INTO availability (id) VALUES (NEW.asset_id);\nEND",
@@ -63,6 +66,10 @@
     {
       "migration": "0004_reservations.sql",
       "sha256": "4fdfe5e4a1e5591e18f731c68aadbf3c363fdce15c80b0b423730ecf6dfc3cea"
+    },
+    {
+      "migration": "0005_fault_repairs.sql",
+      "sha256": "c983c0a5b181bd38b2861c57290cde95edfc3e177d1d91b11a7b6ad8ebbda39d"
     }
   ],
   "allowed": [

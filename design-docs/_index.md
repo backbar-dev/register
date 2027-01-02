@@ -33,6 +33,7 @@ These settings apply to the shared demonstration.
 5. The personal data class applies because loans and damage reports keep a borrower's or reporter's address and can contain an equipment description. Outside the demonstration, reports can also include a photo. The equipment-only scope and instructions exclude information about health or injuries.
 6. The public demo keeps records on the demonstration server. Uploads are disabled. The app sends no email or events. A visitor can choose a time from the list or the record. A boat may be in good condition with every session taken. The list and record then offer a review of times. A visitor can clear a search without losing the gear checklist. The link to Bookings carries the seeded dinghy code and can include the taken sessions shown to members. Register checks the code, date and session on return and on confirmation. Only a matching reservation on the current account can put the cancellation form beside the confirmation. Neither app connects to the other server.
 7. Break-glass cards open no gated page. Equipment labels use the normal signed-in route.
+8. Only an administrator can record the repair from an open damage report. This adds one maintenance record and links it to that report in the same transaction. A separate inspection never closes a report. A reporter can see when the club recorded the repair. Findings stay with administrators. Recording the repair does not guarantee availability or cancel any reservation.
 
 On a phone the envelope counts upcoming club reservations. The inbox
 puts the selected session or the newest one seen in this tab above the
@@ -44,7 +45,7 @@ Without tab storage, reservations appear in sailing order.
 
 Each installation has one SQLite file. It contains the versioned fictional
 catalogue and past inspections alongside local assets, loans, availability,
-reports, photos and maintenance records. The app keeps local changes to
+reports, photos, maintenance records and the links between repairs and reports. The app keeps local changes to
 seed items separate from the fixed catalogue rows.
 
 A partial unique index allows one open loan for an asset in the workspace.

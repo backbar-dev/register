@@ -98,7 +98,7 @@ register.{$DOMAIN} {
 	handle @r15 {
 		import role "register" "admin" register:8080
 	}
-	# GET /admin/maintenance/<id>, GET /admin/maintenance/<id>/record, POST /admin/maintenance/<id>/record: role admin
+	# GET /admin/maintenance/<id>, GET /admin/maintenance/<id>/record, POST /admin/maintenance/<id>/record, POST /admin/maintenance/<id>/repair/<fault>: role admin
 	@r16 path /admin/maintenance/*
 	handle @r16 {
 		import role "register" "admin" register:8080

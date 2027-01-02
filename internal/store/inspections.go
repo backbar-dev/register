@@ -73,6 +73,21 @@ func (s *Store) Inspection(ctx context.Context, grant ownership.Grant) (Inspecti
 const ErrInspectionMatch Sentence = "The same work is already recorded for this equipment at that time. No additional record was saved."
 
 func (s *Store) RecordInspection(ctx context.Context, grant ownership.Grant, a Asset, i Inspection, reviewed string) (string, error) {
+	return s.recordWork(ctx, grant, nil, a, i, reviewed)
+}
+
+// RecordRepair writes the maintenance entry and closes the named report
+// together. A conflicting save must not leave unrelated work in the history.
+func (s *Store) RecordRepair(ctx context.Context, grant, repair ownership.Grant, a Asset, i Inspection, reviewed string) (string, error) {
+	if i.Kind != "Maintenance" {
+		return "", Sentence("A repair must be recorded as maintenance.")
+	}
+	return s.recordWork(ctx, grant, &repair, a, i, reviewed)
+}
+
+const ErrRepaired Sentence = "This report already has a repair. No additional work was saved."
+
+func (s *Store) recordWork(ctx context.Context, grant ownership.Grant, repair *ownership.Grant, a Asset, i Inspection, reviewed string) (string, error) {
 	if _, err := grant.Owner("inspections"); err != nil {
 		return "", err
 	}
@@ -80,12 +95,40 @@ func (s *Store) RecordInspection(ctx context.Context, grant ownership.Grant, a A
 	if err := s.validInspection(i); err != nil {
 		return "", err
 	}
-	newInspectionID := newID()
+	nextID := newID
+	if repair != nil {
+		nextID = s.repairID
+	}
+	newInspectionID := nextID()
 	id := newInspectionID
 	err := s.write(ctx, func(tx *sql.Tx) error {
+		var under string
+		var args []any
 		var err error
+		if repair != nil {
+			under, args, err = repair.UnderContext(ctx, "fault_repairs")
+			if err != nil {
+				return err
+			}
+			// Check again after acquiring the write lock. A retry must see the
+			// repair first, even when the submitted findings also match.
+			var closed bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM fault_repairs
+     WHERE fault_id = faults.id) FROM faults WHERE asset_id = ? AND (`+under+`)`,
+				append([]any{a.ID}, args...)...).Scan(&closed); err != nil {
+				return absent(err)
+			}
+			if closed {
+				return ErrRepaired
+			}
+		}
 		id, err = s.saveInspection(ctx, tx, newInspectionID, a.ID, i, reviewed)
-		return err
+		if err != nil || repair == nil {
+			return err
+		}
+		return ownership.Changed(tx.ExecContext(ctx, `INSERT INTO fault_repairs(id, fault_id, recorded_at)
+    SELECT ?, faults.id, ? FROM faults WHERE asset_id = ? AND (`+under+`)`,
+			append([]any{id, timestamp(parseTime(s.now())), a.ID}, args...)...))
 	})
 	return id, err
 }
@@ -127,8 +170,12 @@ func (s *Store) EditInspection(ctx context.Context, grant ownership.Grant, i Ins
 		return err
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
-		return ownership.Changed(tx.ExecContext(ctx, `UPDATE inspections SET kind = ?, condition = ?, details = ?, occurred_at = ? WHERE `+cond,
+		err := ownership.Changed(tx.ExecContext(ctx, `UPDATE inspections SET kind = ?, condition = ?, details = ?, occurred_at = ? WHERE `+cond,
 			append([]any{i.Kind, i.Condition, i.Details, timestamp(i.OccurredAt)}, args...)...))
+		if err != nil && strings.Contains(err.Error(), "a repair must remain maintenance") {
+			return Sentence("This work closes a damage report. Keep the record type as maintenance.")
+		}
+		return err
 	})
 }
 

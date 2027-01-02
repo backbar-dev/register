@@ -108,6 +108,33 @@ func checkReleaseLoans(t *testing.T, path string, step int) {
 			t.Fatal("the new checkout reused the returned loan")
 		}
 	}
+	// Old writers must still be able to report damage after the migration.
+	// Exercise the original positional INSERT both before and after upgrade.
+	const before, after = "Torn cover", "Missing wheel pin"
+	if step == 0 || step == 2 {
+		g, err := s.Records().Create(member, "faults")
+		if err != nil {
+			t.Fatal(err)
+		}
+		visible, err := s.Records().Visible(member, "faults")
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := before
+		if step == 2 {
+			text = after
+		}
+		if _, err := s.ReportFault(member, g, visible, a, text, nil, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var first, second int
+	err = s.db.QueryRowContext(t.Context(), `SELECT count(*) FILTER (WHERE details=?), count(*) FILTER (WHERE details=?)
+ FROM faults WHERE asset_id=? AND reporter=?`, before, after, a.ID, borrower.Email).Scan(&first, &second)
+	if err != nil || first != 1 || second != step/2 {
+		t.Fatalf("open %d: original reports %d, later reports %d, error %v", step, first, second, err)
+	}
+
 }
 
 func releaseAsset(t *testing.T, s *Store, ctx context.Context, id string) Asset {

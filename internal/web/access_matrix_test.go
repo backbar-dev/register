@@ -46,6 +46,12 @@ func matrixInspection(marker string) url.Values {
 	return url.Values{"kind": {"Inspection"}, "condition": {"Good"}, "details": {marker}, "work_date": {"2026-09-03"}, "work_time": {"10:00"}}
 }
 
+func matrixRepair(parent, marker string) *http.Request {
+	fields := matrixInspection(marker)
+	fields.Del("kind")
+	return form("/admin/maintenance/SBSC-DGY-001/repair/"+parent, fields)
+}
+
 // matrixActions bind each documented rule to the real request it describes.
 // TestRegisterMatrixRows checks this inventory. TestRegisterFileAccessMatrix
 // runs every binding through Circuit against the app's database.
@@ -70,7 +76,9 @@ var matrixActions = map[string]testkit.Action{
 	}),
 	"fault.read":      testkit.OnRecord("faults", matrixRecord("/faults/", "")),
 	"fault.photo":     testkit.OnRecord("faults", matrixRecord("/faults/", "/photo")),
+	"fault.repairs":   testkit.List("fault_repairs", matrixGet("/assets/SBSC-DGY-001")),
 	"fault.list":      testkit.List("faults", matrixGet("/faults")),
+	"fault.repair":    testkit.CreateUnder("fault_repairs", matrixRepair).In("open"),
 	"category.list":   testkit.List("categories", matrixGet("/categories")),
 	"category.manage": testkit.List("categories", matrixGet("/admin/categories")),
 	"category.create": testkit.Create("categories", func(marker string) *http.Request { return form("/admin/categories", url.Values{"name": {marker}}) }),

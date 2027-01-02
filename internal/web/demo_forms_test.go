@@ -152,7 +152,7 @@ func TestDemoGenerationInEveryWriteForm(t *testing.T) {
 
 	recordWork := historyPath(demoTrolley) + "/record"
 	faultLocation := save(damage, url.Values{"details": {"Loose trolley wheel"}}, alex)
-	checkPage(faultLocation, taylor, recordWork)
+	checkPage(faultLocation, taylor, historyPath(demoTrolley)+"/repair/"+strings.TrimPrefix(faultLocation, "/faults/"))
 	checkPage(recordWork, taylor, recordWork)
 	workTime := now.Add(-time.Hour).In(f.zone)
 	save(recordWork, url.Values{

@@ -3,8 +3,13 @@
 {{template "kit-return" .}}
 <header class="page-head dock-item">
   <div class="register-wrap"><p><code>{{.Data.Asset.Code}}</code></p><h1>Damage report</h1></div>
-  <a class="register-wrap" href="/assets/{{.Data.AssetID}}{{.Data.KitSearch}}">{{.Data.Asset.Name}}</a>
+  <a class="register-wrap" href="/assets/{{.Data.AssetID}}{{.Data.KitSearch}}">Back to {{.Data.Asset.Name}}</a>
 </header>
+{{if .Data.RepairID}}
+<p role="status"><strong>Repaired</strong> · The club recorded the repair on {{date .Data.RepairedAt}}.{{with .Data.RepairURL}} <a href="{{.}}">View the repair</a>{{end}}</p>
+{{else}}
+<p><strong>Open</strong> · {{if .Identity.HasRole .Site.AdminRole}}Record the repair when this damage has been fixed.{{else}}The club has your report.{{end}}</p>
+{{end}}
 <dl class="register-facts">
   {{if or (not .Site.ClubVisit) (.Identity.HasRole .Site.AdminRole)}}<dt>Current condition</dt><dd>{{or .Data.Asset.Condition "Unrecorded"}}</dd>{{end}}
   <dt>Reported</dt><dd>{{date .Data.CreatedAt}}</dd>
@@ -19,13 +24,15 @@
 <div class="actions"><a class="button" href="/assets/{{.Data.AssetID}}{{.Data.KitSearch}}#alternatives-heading">Find other equipment</a></div>
 {{end}}
 {{if .Identity.HasRole .Site.AdminRole}}
-<div class="actions"><a href="/admin/maintenance/{{.Data.AssetID}}">Maintenance history</a>
-  <a href="/admin/maintenance/{{.Data.AssetID}}?compare={{.Data.CreatedAt.Unix}}" hx-boost="true" hx-push-url="false" hx-select="#work-comparison" hx-target="#comparison-slot">Compare work dates</a>
-</div>
-<div id="comparison-slot" aria-live="polite"></div>
+{{if not .Data.RepairID}}
 <details class="register-retire">
   <summary>{{.Data.FollowUp.Heading}}</summary>
   {{template "record-form" .Data.FollowUp}}
 </details>
+{{end}}
+<div class="actions"><a href="/admin/maintenance/{{.Data.AssetID}}">Maintenance history</a>
+  <a href="/admin/maintenance/{{.Data.AssetID}}?compare={{.Data.CreatedAt.Unix}}" hx-boost="true" hx-push-url="false" hx-select="#work-comparison" hx-target="#comparison-slot">Compare work dates</a>
+</div>
+<div id="comparison-slot" aria-live="polite"></div>
 {{end}}
 {{end}}

@@ -87,6 +87,7 @@ func TestDemoGuardsEveryChangingRoute(t *testing.T) {
 		writes++
 		t.Run(route.Pattern, func(t *testing.T) {
 			path := strings.ReplaceAll(route.Path, "{id}", demoTrolley)
+			path = strings.ReplaceAll(path, "{fault}", "old-report")
 			who := testkit.Identity{Email: taylor.Email, Roles: []string{route.Level.RoleName()}}
 			refused := f.request(demoForm(path, stale), who)
 			expect(t, refused, 409, "The club demo has restarted", "Find equipment")
@@ -95,7 +96,7 @@ func TestDemoGuardsEveryChangingRoute(t *testing.T) {
 			}
 		})
 	}
-	if writes != 13 {
+	if writes != 14 {
 		t.Fatalf("review the new set of %d changing routes", writes)
 	}
 
