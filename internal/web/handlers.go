@@ -336,6 +336,9 @@ func pageQuery(q url.Values, page int) string {
 func pageLinks(r *http.Request, page int, more bool) paging {
 	link := func(index int) string {
 		q := resultFilters(r)
+		if item := boundedQuery(r, "equipment"); r.URL.Path == "/faults" && item != "" {
+			q.Set("equipment", item)
+		}
 		q.Set("page", strconv.Itoa(index))
 		return r.URL.Path + "?" + q.Encode()
 	}

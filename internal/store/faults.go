@@ -40,27 +40,25 @@ func readFault(row scanner) (Fault, error) {
 	return f, absent(err)
 }
 
-func (s *Store) Faults(ctx context.Context, scope, repairs ownership.Scope, offset int, latestFor string) ([]Fault, error) {
+func (s *Store) Faults(ctx context.Context, scope, repairs ownership.Scope, offset int, equipment string) ([]Fault, error) {
 	cond, args, err := scope.Where("faults")
 	if err != nil {
 		return nil, err
 	}
 	order := `created_at DESC, faults.id DESC`
-	limit := PageSize + 1
-	if latestFor != "" {
+	if equipment != "" {
 		// Filter before paging so a busy day on another item cannot hide a report.
 		// A more recent repair must not hide a fault at checkout.
 		order = `repair_id IS NOT NULL, ` + order
 		cond = "(" + cond + ") AND asset_id = ?"
-		args = append(args, latestFor)
-		limit, offset = 1, 0
+		args = append(args, equipment)
 	}
 	query, prefix, err := faultSelect(repairs)
 	if err != nil {
 		return nil, err
 	}
 	return queryList(ctx, s.db, query+cond+` ORDER BY `+order+` LIMIT ? OFFSET ?`,
-		func(rows *sql.Rows) (Fault, error) { return readFault(rows) }, append(append(prefix, args...), limit, offset)...)
+		func(rows *sql.Rows) (Fault, error) { return readFault(rows) }, append(append(prefix, args...), PageSize+1, offset)...)
 }
 
 func (s *Store) Fault(ctx context.Context, grant ownership.Grant, repairs ownership.Scope) (Fault, error) {

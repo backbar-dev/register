@@ -121,8 +121,28 @@
 </form>
 {{end}}
 
+{{define "loan-damage"}}
+{{template "latest-damage" .}}
+{{with .Data.Paging.Next}}<p><a href="{{.}}" target="_blank" rel="noopener">More open reports in a new tab</a></p>{{end}}
+{{end}}
+
 {{define "latest-damage"}}
-{{range .Data.Rows}}
+{{if gt (len .Data.Rows) 1}}
+  <p><strong>Check this item before lending it.</strong></p>
+  <details class="register-retire"{{if le (len .Data.Rows) 3}} open{{end}}>
+    <summary>{{if .Data.Paging.Prev}}More open damage reports{{else}}{{len .Data.Rows}}{{if .Data.Paging.Next}}+{{end}} open damage reports{{end}}</summary>
+    <ul>
+      {{range .Data.Rows}}
+      {{$excerpt := printf "%.100s" .Details}}
+      <li class="register-excerpt">
+        <a href="/faults/{{.ID}}" target="_blank" rel="noopener">{{$excerpt}}{{if ne $excerpt .Details}}…{{end}}<span class="visually-hidden"> (new tab)</span></a>
+        · {{date .CreatedAt}}
+      </li>
+      {{end}}
+    </ul>
+  </details>
+{{else if .Data.Rows}}
+  {{with index .Data.Rows 0}}
   <p><strong>Damage reported · {{date .CreatedAt}}</strong></p>
   <p class="register-excerpt">{{.Details}}</p>
   {{if .RepairID}}
@@ -131,8 +151,9 @@
   <p><strong>Check this item before lending it.</strong> This damage report is still open.</p>
   {{end}}
   <p><a href="/faults/{{.ID}}" target="_blank" rel="noopener">Open the report in a new tab</a></p>
+  {{end}}
 {{else}}
-  <p>No damage reports are visible for this item.</p>
+  <p>{{if .Data.Paging.Prev}}There are no more open reports for this item.{{else}}No damage reports are visible for this item.{{end}}</p>
 {{end}}
 {{end}}
 

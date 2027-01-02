@@ -36,6 +36,13 @@ func TestDamageRepairVisit(t *testing.T) {
 	other := report("The jib sheet is frayed.")
 	now = now.Add(time.Minute)
 	path := report(details)
+	// The newer report must not be the only one the lender can find.
+	for _, target := range []string{"", "loan-reports"} {
+		r := httptest.NewRequest(http.MethodGet, origin+"/faults?equipment="+seedAssetID, nil)
+		r.Header.Set("HX-Target", target)
+		checkout := f.request(r, admin)
+		expect(t, checkout, 200, "2 open damage reports", path, details, other, "The jib sheet is frayed.", "Check this item before lending it.")
+	}
 	id := strings.TrimPrefix(path, "/faults/")
 	action := historyPath(seedAssetID) + "/repair/" + id
 	expect(t, f.get(path, admin), 200, "Record the repair", `action="`+action+`"`)
@@ -80,7 +87,7 @@ func TestDamageRepairVisit(t *testing.T) {
 		r.Header.Set("HX-Target", target)
 		checkout := f.request(r, admin)
 		expect(t, checkout, 200, "The jib sheet is frayed.", other, "Check this item before lending it.")
-		for _, wrong := range []string{"<strong>Repaired</strong>", "Check whether it addressed this damage"} {
+		for _, wrong := range []string{"<strong>Repaired</strong>", "Check whether it addressed this damage", "2 open damage reports", path} {
 			if strings.Contains(checkout.Body.String(), wrong) {
 				t.Errorf("a repair to the centreboard changed the sheet warning to %q", wrong)
 			}

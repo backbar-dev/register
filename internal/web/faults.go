@@ -63,21 +63,33 @@ func (s *Server) faults(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v := faultList{Paging: pageLinks(r, page, len(list) > store.PageSize)}
+	var v faultList
 	if item != "" {
 		v.Selected, err = c.Asset(item)
 		if err != nil {
 			s.refuse(w, r, err)
 			return
 		}
-		v.Paging = paging{}
+		// Open reports sort first. Only show a repaired report when
+		// there is nothing left to check on this item.
+		for i, report := range list {
+			if report.RepairID != "" {
+				if i == 0 && page == 1 {
+					list = list[:1]
+				} else {
+					list = list[:i]
+				}
+				break
+			}
+		}
 	}
+	v.Paging = pageLinks(r, page, len(list) > store.PageSize)
 	for _, fault := range list[:min(len(list), store.PageSize)] {
 		a, _ := c.Asset(fault.AssetID)
 		v.Rows = append(v.Rows, faultRow{Fault: fault, Asset: a})
 	}
 	if item != "" && r.Header.Get("HX-Target") == "loan-reports" {
-		s.renderPartial(w, r, http.StatusOK, "latest-damage", v)
+		s.renderPartial(w, r, http.StatusOK, "loan-damage", v)
 		return
 	}
 	s.render(w, r, http.StatusOK, "faults.html", "Damage reports", v)

@@ -1,10 +1,13 @@
 package web
 
 import (
+	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/backbar-dev/circuit/testkit"
 	"github.com/backbar-dev/register/internal/store"
 )
 
@@ -41,5 +44,21 @@ func TestLoanDamageSummary(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), "No damage reports are visible") {
 		t.Fatal(b.String())
+	}
+}
+
+func TestLoanDamagePagesKeepEquipment(t *testing.T) {
+	testkit.SkipInMutationRun(t)
+	f := fixture(t, nativeSite)
+	for i := range store.PageSize + 1 {
+		text := fmt.Sprintf("Crack in plank %d", i)
+		expect(t, f.post("/report-damage/"+seedAssetID, url.Values{"details": {text}}, alex), 303)
+	}
+	const path = "/faults?equipment=" + seedAssetID
+	expect(t, f.get(path, taylor), 200, "25+ open damage reports", path+"&amp;page=2")
+	next := f.get(path+"&page=2", taylor)
+	expect(t, next, 200, "Check this item before lending it.", path+"&amp;page=1")
+	if strings.Count(next.Body.String(), "Crack in plank") != 1 {
+		t.Fatal("expected the remaining report for this item")
 	}
 }

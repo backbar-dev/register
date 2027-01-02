@@ -118,8 +118,8 @@ def main():
                 seen = []
                 watch_page(page, seen)
                 resp = page.goto(BASE + path)
-                # The loan form replaces its fallback link with the latest damage report.
-                page.locator('#loan-reports a[href^="/faults?equipment="]').wait_for(state="detached")
+                # The loan form replaces the fallback with the item's damage reports.
+                page.locator("#loan-damage-fallback").wait_for(state="detached")
                 page.evaluate("document.fonts.ready")
                 want = REFUSED.get((path, identity), 200)
                 if resp is None or resp.status != want:
