@@ -10,6 +10,70 @@
   const main = document.querySelector("main");
   const masthead = document.querySelector(".masthead");
 
+  // Sign-in always lands at the catalogue. A short-lived hint can name a
+  // page or a record, never an arbitrary address. The server checks the new
+  // reader before returning to a report or loan.
+  const account = document.querySelector(".register-account[data-visit][data-account]");
+  const switcher = account?.querySelector("a.demo-switch");
+  if (account?.dataset.visit && switcher) {
+    const key = "register.switch";
+    const { visit, account: role, switchKind: kind, switchId: id } = account.dataset;
+    const lists = new Map([["fault-list", "/faults"], ["loan-list", "/loans"]]);
+    function restore(saved) {
+      const age = Date.now() - saved.at;
+      if (saved.visit !== visit || saved.from === role || !(age >= 0 && age < 300000)) return;
+      if (lists.has(saved.kind)) return location.replace(lists.get(saved.kind));
+      if (typeof saved.id !== "string") return;
+      const record = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(saved.id);
+      if (saved.kind === "asset" && (record || /^SBSC-[A-Z0-9]{2,6}-[0-9]{3,6}$/.test(saved.id))) {
+        return location.replace("/assets/" + encodeURIComponent(saved.id));
+      }
+      if (!record || (saved.kind !== "fault" && saved.kind !== "loan")) return;
+      const list = saved.kind === "fault" ? "/faults" : "/loans";
+      location.replace(list + "?" + new URLSearchParams({ returning: saved.id, visit }));
+    }
+    try {
+      const raw = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (raw && location.pathname === "/assets" && !location.search) restore(JSON.parse(raw));
+    } catch { /* The catalogue still works without storage. */ }
+
+    function remember() {
+      const value = JSON.stringify({ visit, from: role, kind, id, at: Date.now() });
+      try { sessionStorage.setItem(key, value); } catch { /* Optional. */ }
+      return () => {
+        try {
+          if (sessionStorage.getItem(key) === value) sessionStorage.removeItem(key);
+        } catch { /* Optional. */ }
+      };
+    }
+    let activation, undo;
+    switcher.addEventListener("click", event => {
+      activation = null;
+      if (!kind || !event.isTrusted || event.defaultPrevented || event.button !== 0 ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      activation = event;
+      if (!window.navigation) {
+        // Older browsers have no navigation event. Forget a cancelled switch
+        // before another link can leave the page with the same hint.
+        const cancel = remember();
+        window.addEventListener("click", cancel, { capture: true, once: true });
+        setTimeout(() => { if (event.defaultPrevented) cancel(); }, 0);
+      }
+    });
+    window.navigation?.addEventListener("navigate", event => {
+      const click = activation;
+      activation = null;
+      undo?.();
+      undo = null;
+      if (!click || click.defaultPrevented || event.destination.url !== switcher.href ||
+          (event.sourceElement && event.sourceElement !== switcher) ||
+          event.defaultPrevented || event.signal.aborted) return;
+      undo = remember();
+      event.signal.addEventListener("abort", undo, { once: true });
+    });
+  }
+
   // The notice, announced politely to screen readers.
   let toast = null;
   let toastTimer = 0;

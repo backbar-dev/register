@@ -179,6 +179,9 @@ func TestClubRoleSwitch(t *testing.T) {
 		w := demo.get(tc.path, tc.id)
 		expect(t, w, http.StatusOK, "South Bay Register", ">Front desk</a>", ">Bookings</a>", ">Register</a>", ">Requests</a>", "Signed in as <strong>"+tc.role+"</strong>", tc.label,
 			`href="https://demo.example.com/demo/switch?as=`+tc.target+`&amp;rd=https%3A%2F%2Fregister.example.org%2Fassets"`)
+		if strings.Contains(w.Body.String(), `data-visit=`) {
+			t.Errorf("%s %s offers a return without a visit", tc.role, tc.path)
+		}
 		if strings.Count(w.Body.String(), `class="demo-switch"`) != 1 {
 			t.Errorf("%s %s should have one switch", tc.role, tc.path)
 		}

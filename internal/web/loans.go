@@ -36,6 +36,9 @@ func (s *Server) showLoans(w http.ResponseWriter, r *http.Request, overdue bool)
 	if !ok {
 		return
 	}
+	if !overdue && s.switchReturn(w, r, "loans", loanPath) {
+		return
+	}
 	page, now := pageNumber(r), time.Now()
 	list, err := s.store.Loans(r.Context(), scope, (page-1)*store.PageSize, overdue, now)
 	if err != nil {

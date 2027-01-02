@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -22,10 +23,6 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, "privacy.html", "Privacy", nil)
-}
-
-func (s *Server) admin(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "admin.html", "Administration", nil)
 }
 
 // refuse gives the same reply for a missing record and a record out of reach.
@@ -63,6 +60,38 @@ func (s *Server) visible(w http.ResponseWriter, r *http.Request, table string) (
 		s.refuse(w, r, err)
 	}
 	return scope, err == nil
+}
+
+var recordReference = regexp.MustCompile(`^[0-7][0-9A-HJKMNP-TV-Z]{25}$`)
+
+// switchReturn follows a narrowly scoped record hint only in the current
+// demonstration visit and after the reader's ordinary ownership check.
+func (s *Server) switchReturn(w http.ResponseWriter, r *http.Request, table string, target func(string) string) bool {
+	if !s.site.ClubVisit || s.store.DemoGeneration() == "" {
+		return false
+	}
+	query := r.URL.Query()
+	ids, visits := query["returning"], query["visit"]
+	if len(ids) != 1 || len(visits) != 1 || visits[0] != s.store.DemoGeneration() || !recordReference.MatchString(ids[0]) {
+		return false
+	}
+	if err := s.store.CheckDemoGeneration(r.Context()); err != nil {
+		if errors.Is(err, store.ErrDemoVisitEnded) {
+			return false
+		}
+		s.refuse(w, r, err)
+		return true
+	}
+	if _, err := s.own.Check(r.Context(), table, ids[0], ownership.Read); err != nil {
+		if errors.Is(err, ownership.ErrNotFound) || errors.Is(err, store.ErrDemoVisitEnded) {
+			return false
+		}
+		s.refuse(w, r, err)
+		return true
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.Redirect(w, r, target(ids[0]), http.StatusSeeOther)
+	return true
 }
 
 func (s *Server) loadCatalogue(w http.ResponseWriter, r *http.Request) (store.Catalogue, bool) {

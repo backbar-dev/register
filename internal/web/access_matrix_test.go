@@ -56,6 +56,8 @@ func matrixRepair(parent, marker string) *http.Request {
 // TestRegisterMatrixRows checks this inventory. TestRegisterFileAccessMatrix
 // runs every binding through Circuit against the app's database.
 var matrixActions = map[string]testkit.Action{
+	"admin.loans":         testkit.List("loans", matrixGet("/admin")),
+	"admin.damage":        testkit.List("faults", matrixGet("/admin")),
 	"asset.list":          testkit.List("assets", matrixGet("/assets")),
 	"asset.read":          testkit.OnRecord("assets", matrixRecord("/assets/", "")),
 	"asset.register":      testkit.Create("assets", func(marker string) *http.Request { return form("/admin/assets/register", matrixRegistration(marker)) }),

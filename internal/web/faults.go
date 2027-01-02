@@ -45,6 +45,9 @@ func (s *Server) faults(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if s.switchReturn(w, r, "faults", faultPath) {
+		return
+	}
 	page := pageNumber(r)
 	item := boundedQuery(r, "equipment")
 	repairs, ok := s.visible(w, r, "fault_repairs")
