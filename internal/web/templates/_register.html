@@ -127,10 +127,8 @@
   <p class="register-excerpt">{{.Details}}</p>
   {{if .RepairID}}
   <p><strong>Repaired</strong> · Recorded on {{date .RepairedAt}}.</p>
-  {{else if .LaterWork}}
-  <p>Later work was recorded on {{date .Asset.LastWork}}. Check whether it addressed this damage.</p>
   {{else}}
-  <p><strong>Check this item before lending it.</strong> There is no later inspection or maintenance on record.</p>
+  <p><strong>Check this item before lending it.</strong> This damage report is still open.</p>
   {{end}}
   <p><a href="/faults/{{.ID}}" target="_blank" rel="noopener">Open the report in a new tab</a></p>
 {{else}}

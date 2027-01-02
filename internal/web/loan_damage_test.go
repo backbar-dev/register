@@ -15,23 +15,23 @@ func TestLoanDamageSummary(t *testing.T) {
 	}
 	at := time.Date(2026, 12, 12, 10, 20, 30, 0, time.UTC)
 	for _, tc := range []struct {
-		work time.Time
-		want string
+		repair, want, reject string
 	}{
-		{time.Time{}, "no later inspection"},
-		{at.Add(-time.Minute), "no later inspection"},
-		{at.Add(20 * time.Second), "no later inspection"},
-		{at.Add(time.Minute), "Check whether it addressed this damage"},
+		{"", "Check this item before lending it.", "Repaired"},
+		{"repair", "Repaired", "Check this item before lending it."},
 	} {
-		row := faultRow{Fault: store.Fault{ID: "report", Details: "Loose rudder", CreatedAt: at}, Asset: store.Asset{LastWork: tc.work}}
+		row := faultRow{Fault: store.Fault{ID: "report", Details: "Loose rudder", CreatedAt: at, RepairID: tc.repair, RepairedAt: at.Add(time.Minute)}}
 		var b strings.Builder
 		data := faultList{Rows: []faultRow{row}}
 		if err := pages.byName["_partials"].ExecuteTemplate(&b, "latest-damage", view{Data: data}); err != nil {
 			t.Fatal(err)
 		}
+		if strings.Contains(b.String(), tc.reject) {
+			t.Fatalf("repair %q unexpectedly showed %q", tc.repair, tc.reject)
+		}
 		for _, want := range []string{tc.want, "Loose rudder", `href="/faults/report"`} {
 			if !strings.Contains(b.String(), want) {
-				t.Fatalf("work %v missing %s", tc.work, want)
+				t.Fatalf("repair %q missing %s", tc.repair, want)
 			}
 		}
 	}

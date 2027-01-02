@@ -44,7 +44,7 @@ func TestDamageRepairVisit(t *testing.T) {
 	if strings.Contains(mail(), "Repair recorded") {
 		t.Fatal("open report claimed a repair")
 	}
-	fields := url.Values{"condition": {"Good"}, "details": {work}, "work_date": {"2027-01-02"}, "work_time": {"15:00"}, "demo_generation": {generationAfter}}
+	fields := url.Values{"condition": {"Good"}, "details": {work}, "work_date": {"2027-01-02"}, "work_time": {"15:01"}, "demo_generation": {generationAfter}}
 	expect(t, f.request(demoForm(action, fields), member), 403)
 	expect(t, f.request(demoForm(historyPath("SBSC-DGY-002")+"/repair/"+id, fields), admin), 404)
 	fields.Set("condition", "")
@@ -73,10 +73,18 @@ func TestDamageRepairVisit(t *testing.T) {
 	fields.Set("kind", "Inspection")
 	expect(t, f.request(demoForm("/admin/inspections/"+link[2], fields), admin), 422, "Keep the record type as maintenance")
 	expect(t, f.get(other, member), 200, "<strong>Open</strong>")
-	checkout := f.get("/faults?equipment="+seedAssetID, admin)
-	expect(t, checkout, 200, "The jib sheet is frayed.", other)
-	if strings.Contains(checkout.Body.String(), "<strong>Repaired</strong>") {
-		t.Error("a newer repair hid outstanding damage at checkout")
+	// The centreboard repair took place after the frayed sheet was
+	// reported. It must not soften that warning in either checkout view.
+	for _, target := range []string{"", "loan-reports"} {
+		r := httptest.NewRequest(http.MethodGet, origin+"/faults?equipment="+seedAssetID, nil)
+		r.Header.Set("HX-Target", target)
+		checkout := f.request(r, admin)
+		expect(t, checkout, 200, "The jib sheet is frayed.", other, "Check this item before lending it.")
+		for _, wrong := range []string{"<strong>Repaired</strong>", "Check whether it addressed this damage"} {
+			if strings.Contains(checkout.Body.String(), wrong) {
+				t.Errorf("a repair to the centreboard changed the sheet warning to %q", wrong)
+			}
+		}
 	}
 	expect(t, f.get(page, member), 200, "Open damage report", other, "Repair recorded", path)
 	expect(t, f.get("/faults", member), 200, "<strong>Repaired</strong>", "<strong>Open</strong>")

@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/backbar-dev/circuit/ownership"
@@ -31,7 +30,6 @@ type Asset struct {
 	BaselineConditionAt string
 	ConditionUpdated    bool
 	Reserved            []Slot
-	LastWork            time.Time
 }
 
 func (a Asset) Status() string {
@@ -141,7 +139,6 @@ type scanner interface{ Scan(...any) error }
 func readAsset(row scanner, baseline bool) (Asset, error) {
 	a := Asset{Baseline: baseline}
 	err := row.Scan(&a.ID, &a.Code, &a.Name, &a.CategoryID, &a.LocationID, &a.Condition, &a.Notes, &a.Retired, &a.HasPhoto, &a.BaselineConditionAt)
-	a.LastWork = parseTime(a.BaselineConditionAt)
 	return a, err
 }
 
@@ -229,7 +226,6 @@ func (s *Store) Catalogue(ctx context.Context, scopes CatalogueScopes) (Catalogu
 		if item, ok := latest[a.ID]; ok && item.at >= a.BaselineConditionAt {
 			c.Assets[i].Condition = item.label
 			c.Assets[i].ConditionUpdated = true
-			c.Assets[i].LastWork = parseTime(item.at)
 		}
 	}
 

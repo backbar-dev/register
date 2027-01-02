@@ -28,3 +28,7 @@ fictional information in the demonstration.
 
 People can contact the app's published contact address to request
 correction or deletion.
+
+When removing a repaired report by hand, delete its link in
+`fault_repairs` first. Then delete the linked maintenance row in
+`inspections` if requested. Delete the report in `faults` last.

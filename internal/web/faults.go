@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/ownership"
@@ -39,11 +38,6 @@ type faultList struct {
 	Selected store.Asset
 	Rows     []faultRow
 	Paging   paging
-}
-
-// Inspection times are entered to the minute. Later work can be unrelated.
-func (row faultRow) LaterWork() bool {
-	return row.Asset.LastWork.Truncate(time.Minute).After(row.CreatedAt.Truncate(time.Minute))
 }
 
 func (s *Server) faults(w http.ResponseWriter, r *http.Request) {
