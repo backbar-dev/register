@@ -65,7 +65,7 @@ func (s *Server) sailingNotices(ctx context.Context) ([]clubLetter, error) {
 		return nil, err
 	}
 	now := s.store.SailingNow(s.zone)
-	sessions, err := s.store.ReservedSessions(ctx, slots, now)
+	sessions, err := s.store.ReservedSessions(ctx, slots, now, true)
 	if err != nil {
 		return nil, err
 	}

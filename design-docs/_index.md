@@ -35,11 +35,10 @@ These settings apply to the shared demonstration.
 7. Break-glass cards open no gated page. Equipment labels use the normal signed-in route.
 8. Only an administrator can record the repair from an open damage report. This adds one maintenance record and links it to that report in the same transaction. A separate inspection never closes a report. A reporter can see when the club recorded the repair. Findings stay with administrators. Recording the repair does not guarantee availability or cancel any reservation.
 
-On a phone the envelope counts upcoming club reservations. The inbox
-puts the selected session or the newest one seen in this tab above the
-examples. The tab can remember the current public boat, day and session
-keys for ordering only. It stores no names, messages or cancellation keys.
-Without tab storage, reservations appear in sailing order.
+On a phone the envelope counts upcoming club reservations. Club mail
+leads with the selected receipt, or the newest active reservation across
+all three apps. Register supplies the order. The date on each notice is
+the sailing time. The reader keeps no reservation order in tab storage.
 
 The demo returns from a role switch to the equipment, damage report or
 loan being read. Switching out of maintenance returns to the equipment.
