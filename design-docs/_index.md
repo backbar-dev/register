@@ -40,8 +40,10 @@ leads with the selected receipt, or the newest active reservation across
 all three apps. Register supplies the order. The date on each notice is
 the sailing time. The reader keeps no reservation order in tab storage.
 
-The demo returns from a role switch to the equipment, damage report or
-loan being read. Switching out of maintenance returns to the equipment.
+The demo returns from a role switch to the equipment, damage report,
+loan or sailing being read. Switching out of maintenance returns to the
+equipment. Register rechecks a selected sailing under the new account.
+After cancellation the switch opens that account’s reservation list.
 The browser keeps a key for at most five minutes in the same visit. The
 server checks the new reader before redirecting to a report or loan.
 A missing or inaccessible record leaves the reader on the list.

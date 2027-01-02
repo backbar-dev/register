@@ -199,6 +199,8 @@
     if (pending !== request) return;
     pending = null;
     if (!order) {
+      // An unavailable calendar is different from a successful empty one.
+      document.dispatchEvent(new CustomEvent("club:sessions-unavailable"));
       showReservationCount(0);
       order = [];
     }

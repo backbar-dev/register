@@ -94,6 +94,7 @@ func (s *Server) newView(r *http.Request, title string, data any) view {
 		v.SwitchKind, v.SwitchID = "asset", page.Asset.ID
 	case reservationsView:
 		v.ReservationPage = true
+		v.SwitchKind = "reservations"
 	case faultList:
 		v.SwitchKind = "fault-list"
 	case loansView:
