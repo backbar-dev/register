@@ -19,7 +19,7 @@
     <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Date</th><th role="columnheader" scope="col">Type</th><th role="columnheader" scope="col">Condition at the time</th><th role="columnheader" scope="col">Work and findings</th><th role="columnheader" scope="col">Action</th></tr></thead>
     <tbody role="rowgroup">
       {{range .Data.Rows}}<tr role="row"{{if not .Baseline}} id="inspection-{{.ID}}" tabindex="-1"{{end}}>
-        <th role="rowheader" scope="row">{{date .OccurredAt}}{{if not $.Data.CompareAt.IsZero}}<br><strong>{{$.Data.Timing .OccurredAt}}</strong>{{end}}</th><td role="cell" class="register-wrap"><span aria-hidden="true">Type</span>{{.Kind}}</td><td role="cell" class="register-wrap"><span aria-hidden="true">Condition at the time</span>{{.Condition}}</td><td role="cell" class="register-wrap"><span aria-hidden="true">Work and findings</span>{{.Details}}</td>
+        <th role="rowheader" scope="row">{{date .OccurredAt}}{{if not $.Data.CompareAt.IsZero}}<br><strong>{{$.Data.Timing .OccurredAt}}</strong>{{end}}</th><td role="cell"><span aria-hidden="true">Type</span>{{.Kind}}</td><td role="cell"><span aria-hidden="true">Condition at the time</span>{{.Condition}}</td><td role="cell" class="register-wrap"><span aria-hidden="true">Work and findings</span>{{.Details}}</td>
         <td role="cell">{{if .Baseline}}Club history{{else}}<a href="/admin/inspections/{{.ID}}{{if gt $.Data.Page 1}}?page={{$.Data.Page}}{{end}}">Edit<span class="visually-hidden"> {{.Kind}} from {{date .OccurredAt}}</span></a>{{end}}</td>
       </tr>{{end}}
     </tbody>

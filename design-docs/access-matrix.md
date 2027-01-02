@@ -28,6 +28,8 @@ within that copy, including its fictional equipment and history.
 | See overdue returns `loan.overdue` | `GET /admin/loans/overdue` | no | no | yes | no | no | no |
 | Print an asset's label `asset.label` | `GET /admin/assets/{id}/label` | no | no | yes | no | no | no |
 | See repair updates on equipment `fault.repairs` | `GET /assets/{id}` | own | own | yes | no | no | no |
+| List upcoming and overdue loans `admin.loans` | `GET /admin` | no | no | yes | no | no | no |
+| List outstanding damage `admin.damage` | `GET /admin` | no | no | yes | no | no | no |
 | List damage reports `fault.list` | `GET /faults` | own | own | yes | no | no | no |
 | Read the catalogue photograph `asset.photo` | `GET /assets/{id}/photo` | yes | yes | yes | no | no | no |
 | Read the printable QR image `asset.qr` | `GET /admin/assets/{id}/qr` | no | no | yes | no | no | no |

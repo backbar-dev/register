@@ -41,6 +41,16 @@ examples. The tab can remember the current public boat, day and session
 keys for ordering only. It stores no names, messages or cancellation keys.
 Without tab storage, reservations appear in sailing order.
 
+The demo returns from a role switch to the equipment, damage report or
+loan being read. Switching out of maintenance returns to the equipment.
+The browser keeps a key for at most five minutes in the same visit. The
+server checks the new reader before redirecting to a report or loan.
+A missing or inaccessible record leaves the reader on the list.
+
+Administration shows up to five items in each queue. The oldest open damage
+reports come first. Loans awaiting return appear in due order, split between
+overdue and due in the next seven days. Each row opens the report or loan.
+
 ## Storage
 
 Each installation has one SQLite file. It contains the versioned fictional

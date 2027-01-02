@@ -1,12 +1,63 @@
 {{define "content"}}
-<header class="page-head"><h1>Administration</h1></header>
-<ul class="register-links">
-  <li><a href="/admin/assets/register">Add equipment</a></li>
-  <li><a href="/assets">Find equipment to loan, retire, inspect or label</a></li>
-  <li><a href="/admin/loans/overdue">Overdue returns</a></li>
-  <li><a href="/loans">All workspace loans</a></li>
-  <li><a href="/faults">Workspace damage reports</a></li>
-  <li><a href="/admin/categories">Manage categories</a></li>
-  <li><a href="/admin/locations">Manage locations</a></li>
+<header class="dock-head">
+  <div class="dock-title">
+    <h1>Administration</h1>
+    <a href="/assets">Equipment catalogue</a>
+  </div>
+  {{template "yard-dinghy" .}}
+</header>
+<div class="register-work">
+  <section aria-labelledby="damage-title">
+    <header class="reservation-section-head">
+      <h2 id="damage-title">Open damage reports</h2>
+      <a href="/faults">All reports</a>
+    </header>
+    {{if .Data.Faults}}
+    <ul class="work-rows">
+      {{range .Data.Faults}}
+      <li><a href="/faults/{{.ID}}">
+        <strong>{{.Asset.Name}} <code>{{.Asset.Code}}</code></strong>
+        <span class="work-detail">{{.Details}}</span>
+        <small>Reported {{date .CreatedAt}}</small>
+      </a></li>
+      {{end}}
+    </ul>
+    {{else}}<p>No open damage reports.</p>{{end}}
+  </section>
+  <div class="stack">
+    <section aria-labelledby="overdue-title">
+      <header class="reservation-section-head">
+        <h2 id="overdue-title">Overdue returns</h2>
+        <a href="/admin/loans/overdue">All overdue returns</a>
+      </header>
+      {{if .Data.Overdue}}{{template "work-loans" .Data.Overdue}}
+      {{else}}<p>No loans are overdue.</p>{{end}}
+    </section>
+    <section aria-labelledby="due-title">
+      <header class="reservation-section-head">
+        <h2 id="due-title">Due in the next 7 days</h2>
+        <a href="/loans">All loans</a>
+      </header>
+      {{if .Data.Due}}{{template "work-loans" .Data.Due}}
+      {{else}}<p>No returns are due in the next 7 days.</p>{{end}}
+    </section>
+  </div>
+</div>
+<nav class="actions" aria-label="Equipment administration">
+  <a class="button button--primary" href="/admin/assets/register">Add equipment</a>
+  <a class="button button--quiet" href="/admin/categories">Manage categories</a>
+  <a class="button button--quiet" href="/admin/locations">Manage locations</a>
+</nav>
+{{end}}
+
+{{define "work-loans"}}
+<ul class="work-rows">
+  {{range .}}
+  <li><a href="/loans/{{.ID}}">
+    <strong>{{.Asset.Name}} <code>{{.Asset.Code}}</code></strong>
+    <span>Borrower {{.Borrower}}</span>
+    <small>Due {{date .DueAt}}</small>
+  </a></li>
+  {{end}}
 </ul>
 {{end}}

@@ -3,7 +3,6 @@ package web
 import (
 	"errors"
 	"net/http"
-	"regexp"
 	"strconv"
 	"time"
 
@@ -98,11 +97,9 @@ func newInspection() store.Inspection {
 
 // A return desk inspection uses the ordinary maintenance write. The loan
 // reference only selects where to review the current condition afterwards.
-var loanReference = regexp.MustCompile(`^[0-7][0-9A-HJKMNP-TV-Z]{25}$`)
-
 func (s *Server) newInspectionForm(a store.Asset, loanID string) formView {
 	v := s.inspectionFields(a, newInspection())
-	if loanReference.MatchString(loanID) {
+	if recordReference.MatchString(loanID) {
 		v.Action += "?loan=" + loanID
 		v.Back = loanPath(loanID)
 		v.Button = "Save and review the return"

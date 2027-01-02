@@ -71,6 +71,8 @@ type view struct {
 	Nonce      string
 	FrameTag   any
 	SwitchLink any // Rendered by Circuit, like FrameTag.
+	SwitchKind string
+	SwitchID   string
 	BuiltURL   string
 	// Path is the request's path, so the menu can mark the current page.
 	Path                       string
@@ -82,11 +84,26 @@ type view struct {
 func (s *Server) newView(r *http.Request, title string, data any) view {
 	id, ok := gateway.From(r.Context())
 	v := view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data, FrameTag: s.frame.Tag(r.Context()), BuiltURL: s.frame.BuiltURL()}
-	// The reservation review has no editable fields. Keep the account
-	// switch on the task and its POST result, away from editing pages.
-	_, v.AssetPage = data.(assetView)
-	_, v.ReservationPage = data.(reservationsView)
-	if ok && s.site.ClubVisit && (v.Path == "/assets" || v.Path == "/admin" || v.AssetPage || v.ReservationPage) {
+	// Keep the fixed sign-in destination. The new role can return to a
+	// visible record, or to the equipment in place of admin-only history.
+	switch page := data.(type) {
+	case assetView:
+		v.AssetPage = true
+		v.SwitchKind, v.SwitchID = "asset", page.Asset.ID
+	case historyView:
+		v.SwitchKind, v.SwitchID = "asset", page.Asset.ID
+	case reservationsView:
+		v.ReservationPage = true
+	case faultList:
+		v.SwitchKind = "fault-list"
+	case loansView:
+		v.SwitchKind = "loan-list"
+	case faultDetail:
+		v.SwitchKind, v.SwitchID = "fault", page.ID
+	case loanView:
+		v.SwitchKind, v.SwitchID = "loan", page.Loan.ID
+	}
+	if ok && s.site.ClubVisit && (v.Path == "/assets" || v.Path == "/admin" || v.ReservationPage || v.SwitchKind != "") {
 		v.SwitchLink = s.frame.SwitchLink(id)
 	}
 	return v
