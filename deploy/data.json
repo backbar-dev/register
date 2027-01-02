@@ -18,7 +18,7 @@
     "CREATE TABLE loans (\n    id TEXT PRIMARY KEY,\n    asset_id TEXT NOT NULL,\n    borrower TEXT NOT NULL,\n    recorded_by TEXT NOT NULL,\n    notes TEXT NOT NULL,\n    created_at TEXT NOT NULL,\n    due_at TEXT NOT NULL CHECK (due_at \u003e created_at),\n    returned_at TEXT CHECK (returned_at IS NULL OR returned_at \u003e= created_at)\n)",
     "CREATE TABLE locations (\n    id TEXT PRIMARY KEY,\n    name TEXT NOT NULL COLLATE NOCASE UNIQUE\n)",
     "CREATE TABLE reservations (\n    id TEXT PRIMARY KEY,\n    owner TEXT NOT NULL CHECK (owner \u003c\u003e ''),\n    asset_id TEXT NOT NULL REFERENCES baseline_assets (id),\n    day TEXT NOT NULL,\n    session TEXT NOT NULL CHECK (session IN ('Morning', 'Afternoon')),\n    ends_at TEXT NOT NULL,\n    UNIQUE (asset_id, day, session)\n)",
-    "CREATE VIEW reserved_sessions AS\n    SELECT asset_id || '/' || day || '/' || session AS id, asset_id, day, session\n    FROM reservations",
+    "CREATE VIEW reserved_sessions AS\n    SELECT asset_id || '/' || day || '/' || session AS id, asset_id, day, session\n    FROM reservations\n    ORDER BY reservations.rowid DESC",
     "CREATE INDEX baseline_inspections_asset ON baseline_inspections (asset_id, occurred_at DESC)",
     "CREATE INDEX equipment_reservations ON reservations (asset_id, ends_at)",
     "CREATE INDEX faults_recent ON faults (created_at DESC)",
@@ -70,6 +70,10 @@
     {
       "migration": "0005_fault_repairs.sql",
       "sha256": "c983c0a5b181bd38b2861c57290cde95edfc3e177d1d91b11a7b6ad8ebbda39d"
+    },
+    {
+      "migration": "0006_reserved_session_booking_order.sql",
+      "sha256": "2d37324a03d3f0798196929cf001239d7a806290193ae31e0324944c4bb1b1c3"
     }
   ],
   "allowed": [

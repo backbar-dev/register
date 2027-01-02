@@ -62,6 +62,7 @@ func TestClubReservationVisit(t *testing.T) {
 		}
 	}
 	expect(t, ordinary.get(page, alex), 200, "Rack 3. Bookable by assessed members.")
+	var wire string
 	mail := func(sessions bool) []clubLetter {
 		t.Helper()
 		r := httptest.NewRequest(http.MethodGet, demoOrigin+"/club-mail.json", nil)
@@ -72,7 +73,10 @@ func TestClubReservationVisit(t *testing.T) {
 		demo.handler.ServeHTTP(w, r)
 		expect(t, w, 200)
 		var letters []clubLetter
-		if err := json.Unmarshal(w.Body.Bytes(), &letters); err != nil {
+		wire = w.Body.String()
+		decoder := json.NewDecoder(w.Body)
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&letters); err != nil {
 			t.Fatal(err)
 		}
 		var found []clubLetter
@@ -114,9 +118,8 @@ func TestClubReservationVisit(t *testing.T) {
 		if len(got) != 1 || got[0].Account != "club" || got[0].Record != boat+"/"+day+"/Morning" || got[0].At != expectedTime || got[0].Subject != "Club reservation · Single-handed training dinghy 3" {
 			t.Fatalf("want the single public slot and its sailing time, got %+v", got)
 		}
-		raw, _ := json.Marshal(got)
 		for _, private := range []string{alex.Email, cancel[2], generationAfter} {
-			if strings.Contains(string(raw), private) {
+			if strings.Contains(wire, private) {
 				t.Fatal("private field in club mail")
 			}
 		}
@@ -128,6 +131,29 @@ func TestClubReservationVisit(t *testing.T) {
 	expect(t, conflict, 200, expected, "That session is taken.")
 	if strings.Contains(conflict.Body.String(), cancel[2]) || strings.Contains(conflict.Body.String(), "Your dinghy is reserved") {
 		t.Fatal("public session revealed another account's cancellation")
+	}
+	// A second account books a later sailing. All apps should see it first,
+	// while the equipment list still starts with the next sailing.
+	later := url.Values{"dinghy": {boat}, "day": {day}, "session": {"Afternoon"}, "demo_generation": {generationAfter}}
+	expect(t, demo.request(demoForm("/reservations", later), taylor), 303)
+	expect(t, demo.request(demoForm("/reservations", fields), alex), 303) // retry the first booking
+	got := mail(true)
+	if len(got) != 2 || got[0].Record != boat+"/"+day+"/Afternoon" || got[1].Record != boat+"/"+day+"/Morning" || got[0].At <= got[1].At {
+		t.Fatalf("expected newest reservation first with its own sailing time: %+v", got)
+	}
+	expect(t, demo.get(page, taylor), 200, "Sat 2 Jan · Morning<br>Sat 2 Jan · Afternoon", expected+"-20270102A")
+	second := regexp.MustCompile(`action="(/reservations/([^/"]+)/cancel)"`).FindStringSubmatch(demo.get("/reservations", taylor).Body.String())
+	if len(second) != 3 {
+		t.Fatal("missing second account cancellation")
+	}
+	for _, private := range []string{alex.Email, taylor.Email, cancel[2], second[2], generationAfter} {
+		if strings.Contains(wire, private) {
+			t.Fatal("private field in club reservation notices")
+		}
+	}
+	expect(t, demo.request(demoForm(second[1], url.Values{"demo_generation": {generationAfter}}), taylor), 303)
+	if remaining := mail(true); len(remaining) != 1 || remaining[0].Record != boat+"/"+day+"/Morning" {
+		t.Fatal("cancelling the newer booking did not leave the earlier one first")
 	}
 	expect(t, demo.request(demoForm(cancel[1], url.Values{"demo_generation": {generationAfter}}), alex), 303)
 	expect(t, demo.get(landing, taylor), 200, choose)

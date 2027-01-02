@@ -167,25 +167,30 @@ func (s *Store) Reservations(ctx context.Context, scope ownership.Scope) ([]Rese
 	}, append(args, timestamp(s.SailingNow(time.UTC)), maxSessions)...)
 }
 
-// ReservedSessions reads the same public calendar for the catalogue and
-// the demonstration's Club mail. It carries no owner or cancellation ID.
-func (s *Store) ReservedSessions(ctx context.Context, scope ownership.Scope, now time.Time) ([]Slot, error) {
+// ReservedSessions returns the public calendar. The inbox needs the last
+// booking first. The catalogue needs the next sailing first. Neither needs
+// the account or cancellation key. A direct read of the SQLite view
+// keeps its insertion order unless the catalogue overrides it.
+func (s *Store) ReservedSessions(ctx context.Context, scope ownership.Scope, now time.Time, newestBookingFirst bool) ([]Slot, error) {
 	cond, args, err := scope.WhereContext(ctx, "reserved_sessions")
 	if err != nil {
 		return nil, err
 	}
+	order := " ORDER BY day,session DESC"
+	if newestBookingFirst {
+		order = ""
+	}
 	return queryList(ctx, s.db, `/* scan: at most 80 sessions per demo reset */
- SELECT asset_id,day,session FROM reserved_sessions WHERE `+cond+` AND day >= ? ORDER BY day,session DESC LIMIT ?`, func(rows *sql.Rows) (Slot, error) {
+ SELECT asset_id,day,session FROM reserved_sessions WHERE `+cond+` AND day >= ?`+order+` LIMIT ?`, func(rows *sql.Rows) (Slot, error) {
 		var v Slot
 		err := rows.Scan(&v.Boat, &v.Day, &v.Session)
 		return v, err
 	}, append(args, now.Format(time.DateOnly), maxSessions)...)
-
 }
 
 func (s *Store) MarkReserved(ctx context.Context, scope ownership.Scope, assets []Asset, zone *time.Location) error {
 	now := s.SailingNow(zone)
-	slots, err := s.ReservedSessions(ctx, scope, now)
+	slots, err := s.ReservedSessions(ctx, scope, now, false)
 	if err != nil {
 		return err
 	}
